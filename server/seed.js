@@ -27,6 +27,7 @@ function dayOfThisWeek(daysAfterMonday) {
 }
 const monday = dayOfThisWeek(0);
 const tuesday = dayOfThisWeek(1);
+const wednesday = dayOfThisWeek(2);
 
 const sampleEvents = [
   {
@@ -52,6 +53,13 @@ const sampleTasks = [
   { childId: CHILD_ID, assignedBy: 2, title: 'Tidy your room', description: null, area: 'self_care', dueDate: '2026-11-26' },
 ];
 
+// M5: observations the linked specialist (3) wrote this week; the last one was edited.
+const sampleObservations = [
+  { childId: CHILD_ID, specialistId: 3, area: 'language', observedOn: monday, text: 'Named five animals in the picture book without help.', editedAt: null },
+  { childId: CHILD_ID, specialistId: 3, area: 'social', observedOn: tuesday, text: 'Waited for his turn in a group game twice.', editedAt: null },
+  { childId: CHILD_ID, specialistId: 3, area: 'motor', observedOn: wednesday, text: 'Cut along a straight line with scissors, with a little help.', editedAt: `${wednesday} 18:00:00` },
+];
+
 const insertUser = db.prepare(
   `INSERT INTO users (id, name, email, password_hash, role, parent_id)
    VALUES (@id, @name, @email, @passwordHash, @role, @parentId)`
@@ -70,15 +78,20 @@ const insertLink = db.prepare(
    VALUES (@childId, @specialistId, @specialistType)`
 );
 
-const reseed = db.transaction((users, events, tasks, links) => {
-  
+const insertObservation = db.prepare(
+  `INSERT INTO observations (child_id, specialist_id, area, observed_on, text, edited_at)
+   VALUES (@childId, @specialistId, @area, @observedOn, @text, @editedAt)`
+);
+
+const reseed = db.transaction((users, events, tasks, links, observations) => {
+  db.exec('DELETE FROM observations');
   db.exec('DELETE FROM specialist_links');
   db.exec('DELETE FROM tasks');
   db.exec('DELETE FROM users');
   db.exec('DELETE FROM events');
 
   db.exec(
-    "DELETE FROM sqlite_sequence WHERE name IN ('users', 'events', 'tasks', 'specialist_links')"
+    "DELETE FROM sqlite_sequence WHERE name IN ('users', 'events', 'tasks', 'specialist_links', 'observations')"
   );
   for (const u of users) {
     insertUser.run({
@@ -93,9 +106,10 @@ const reseed = db.transaction((users, events, tasks, links) => {
   for (const e of events) insertEvent.run(e);
   for (const t of tasks) insertTask.run(t);
   for (const l of links) insertLink.run(l);
+  for (const o of observations) insertObservation.run(o);
 });
 
-reseed(sampleUsers, sampleEvents, sampleTasks, sampleLinks);
+reseed(sampleUsers, sampleEvents, sampleTasks, sampleLinks, sampleObservations);
 console.log(
-  `Seeded ${sampleUsers.length} users, ${sampleEvents.length} events, ${sampleTasks.length} tasks and ${sampleLinks.length} specialist link.`
+  `Seeded ${sampleUsers.length} users, ${sampleEvents.length} events, ${sampleTasks.length} tasks, ${sampleLinks.length} specialist link and ${sampleObservations.length} observations.`
 );
