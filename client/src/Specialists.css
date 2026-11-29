@@ -1,0 +1,59 @@
+.specialists {
+  margin-top: 2rem;
+  text-align: left;
+}
+
+.specialist-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.specialist-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+.specialist-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.specialist-confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.specialist-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 22rem;
+  margin-top: 1rem;
+}
+
+.specialist-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.specialists input,
+.specialists select,
+.specialists button {
+  padding: 0.4rem;
+  font: inherit;
+}
+
+.specialists button {
+  cursor: pointer;
+}

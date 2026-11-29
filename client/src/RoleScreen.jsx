@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import AddEventForm from './AddEventForm'
+import MyChildrenPage from './MyChildrenPage'
+import SpecialistsPage from './SpecialistsPage'
 import TaskList from './TaskList'
 import WeeklySchedule from './WeeklySchedule'
 import WeeklyStats from './WeeklyStats'
+
 
 // Until child selection (M2) is added, parents and specialists see the demo
 // child from the seed data. A child sees their own schedule (FR-M3-04).
@@ -44,6 +47,8 @@ function RoleScreen({ user }) {
         role={user.role}
         onChanged={() => setTaskVersion((version) => version + 1)}
       />
+      {user.role === 'parent' && <SpecialistsPage childId={childId} />}
+      {user.role === 'specialist' && <MyChildrenPage />}
     </main>
   )
 }
