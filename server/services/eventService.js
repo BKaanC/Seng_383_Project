@@ -1,5 +1,4 @@
 const db = require('../db');
-const { findChild, ForbiddenError, NotFoundError } = require('./taskService');
 
 // Thrown when the input is not valid. The route turns it into a 400 response.
 class ValidationError extends Error {}
@@ -109,12 +108,6 @@ function createEvent(childId, input) {
   return db.prepare(`${SELECT_EVENT} WHERE id = ?`).get(result.lastInsertRowid);
 }
 
-function isLinkedSpecialist(specialistId, childId) {
-  const link = db
-    .prepare('SELECT 1 FROM specialist_links WHERE child_id = ? AND specialist_id = ?')
-    .get(childId, specialistId);
-  return Boolean(link);
-}
 
 // NFR-02: the child's parent and linked specialists see and add events
 // (FR-M3-01); the child only sees their own events (FR-M3-04).
@@ -130,8 +123,5 @@ function checkEventAccess(user, childId, action) {
 module.exports = {
   listEvents,
   createEvent,
-  checkEventAccess,
   ValidationError,
-  ForbiddenError,
-  NotFoundError,
 };

@@ -43,6 +43,7 @@ describe('GET /api/health', () => {
   });
 });
 
+<<<<<<< HEAD
 describe('GET /api/children/:childId/events', () => {
   it('returns only the events of the given child, sorted by start time', async () => {
     const res = await request(app).get('/api/children/1/events').set(authHeader);
@@ -62,3 +63,5 @@ describe('GET /api/children/:childId/events', () => {
     expect(res.body).toHaveProperty('error');
   });
 });
+=======
+>>>>>>> e26162f (SYN-49 Add requireChildAccess and protect the event routes)

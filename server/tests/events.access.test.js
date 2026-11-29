@@ -71,7 +71,7 @@ describe('who may see a child’s events (NFR-02)', () => {
   ])('%s gets 403', async (_, user) => {
     const res = await listEvents(user);
     expect(res.status).toBe(403);
-    expect(res.body.error).toBe("No access to this child's events");
+    expect(res.body.error).toBe('No access to this child');
   });
 
   test('a specialist no longer sees the events after the link is removed', async () => {
