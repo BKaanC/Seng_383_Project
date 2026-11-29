@@ -6,6 +6,7 @@ const { signToken, requireAuth } = require('./auth');
 const eventsRouter = require('./routes/events');
 const { childTasksRouter, tasksRouter } = require('./routes/tasks');
 const statsRouter = require('./routes/stats');
+const { childObservationsRouter } = require('./routes/observations');
 const linksRouter = require('./routes/links')
 
 const app = express();
@@ -55,6 +56,7 @@ app.use('/api/children/:childId/events', eventsRouter);
 app.use('/api/children/:childId/tasks', childTasksRouter);
 app.use('/api/tasks', tasksRouter);
 app.use('/api/children/:childId/stats', statsRouter);
+app.use('/api/children/:childId/observations', childObservationsRouter);
 app.use('/api', linksRouter)
 
 module.exports = app;

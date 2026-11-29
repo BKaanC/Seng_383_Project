@@ -1,0 +1,63 @@
+const db = require('../db');
+const {
+  AREAS,
+  isValidDate,
+  findChild,
+  ValidationError,
+  ForbiddenError,
+} = require('./taskService');
+
+const TEXT_MAX_LENGTH = 1000;
+
+const SELECT_OBSERVATION = `SELECT o.id, o.child_id AS childId, o.specialist_id AS specialistId,
+                                   u.name AS specialistName, o.area, o.observed_on AS observedOn,
+                                   o.text, o.created_at AS createdAt, o.edited_at AS editedAt
+                            FROM observations o JOIN users u ON u.id = o.specialist_id`;
+
+function isLinkedSpecialist(user, childId) {
+  if (user.role !== 'specialist') return false;
+  const link = db
+    .prepare('SELECT 1 FROM specialist_links WHERE child_id = ? AND specialist_id = ?')
+    .get(childId, user.id);
+  return Boolean(link);
+}
+
+// FR-M5-01: an observation has a development area, a date and text.
+function validateObservation(input) {
+  const { area, observedOn, text } = input || {};
+
+  if (!AREAS.includes(area)) {
+    throw new ValidationError(`area must be one of: ${AREAS.join(', ')}`);
+  }
+  if (!isValidDate(observedOn)) {
+    throw new ValidationError('observedOn must be in the format YYYY-MM-DD');
+  }
+  if (typeof text !== 'string' || !text.trim()) {
+    throw new ValidationError('text is required');
+  }
+  if (text.trim().length > TEXT_MAX_LENGTH) {
+    throw new ValidationError(`text must be at most ${TEXT_MAX_LENGTH} characters`);
+  }
+
+  return { area, observedOn, text: text.trim() };
+}
+
+// FR-M5-01: only a specialist linked to the child adds an observation.
+function createObservation(user, childId, input) {
+  const child = findChild(childId);
+  if (!isLinkedSpecialist(user, child.id)) {
+    throw new ForbiddenError('Only a specialist linked to the child can add an observation');
+  }
+  const observation = validateObservation(input);
+
+  const result = db
+    .prepare(
+      `INSERT INTO observations (child_id, specialist_id, area, observed_on, text)
+       VALUES (?, ?, ?, ?, ?)`
+    )
+    .run(child.id, user.id, observation.area, observation.observedOn, observation.text);
+
+  return db.prepare(`${SELECT_OBSERVATION} WHERE o.id = ?`).get(result.lastInsertRowid);
+}
+
+module.exports = { createObservation };
