@@ -1,9 +1,11 @@
 const express = require('express');
+const { requireAuth } = require('../auth');
 const { listEvents, createEvent, ValidationError } = require('../services/eventService');
 
 // M3 weekly schedule: /api/children/:childId/events
-// Login and access checks (M1, M2) are added in the next sprints.
+// Every request needs a login (NFR-02).
 const router = express.Router({ mergeParams: true });
+router.use(requireAuth);
 
 router.use((req, res, next) => {
   const childId = Number(req.params.childId);
