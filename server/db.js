@@ -56,4 +56,19 @@ db.exec(`
   )
 `);
 
+// M5: dated observations a specialist writes about a child (FR-M5-01).
+// edited_at stays null until the author edits the observation (FR-M5-02).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS observations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    child_id INTEGER NOT NULL REFERENCES users(id),
+    specialist_id INTEGER NOT NULL REFERENCES users(id),
+    area TEXT NOT NULL CHECK (area IN ('language', 'motor', 'social', 'cognitive', 'self_care')),
+    observed_on TEXT NOT NULL,
+    text TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    edited_at TEXT
+  )
+`);
+
 module.exports = db;
