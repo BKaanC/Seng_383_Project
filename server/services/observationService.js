@@ -60,4 +60,17 @@ function createObservation(user, childId, input) {
   return db.prepare(`${SELECT_OBSERVATION} WHERE o.id = ?`).get(result.lastInsertRowid);
 }
 
-module.exports = { createObservation };
+// FR-M5-03: the parent and linked specialists see the child's observations,
+// newest first. FR-M5-04: the child does not see them.
+function listObservations(user, childId) {
+  const child = findChild(childId);
+  const isParent = user.role === 'parent' && user.id === child.parentId;
+  if (!isParent && !isLinkedSpecialist(user, child.id)) {
+    throw new ForbiddenError('Only the parent and linked specialists can see the observations');
+  }
+  return db
+    .prepare(`${SELECT_OBSERVATION} WHERE o.child_id = ? ORDER BY o.observed_on DESC, o.id DESC`)
+    .all(child.id);
+}
+
+module.exports = { createObservation, listObservations };

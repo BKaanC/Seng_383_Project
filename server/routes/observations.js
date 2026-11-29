@@ -1,6 +1,6 @@
 const express = require('express');
 const { requireAuth } = require('../auth');
-const { createObservation } = require('../services/observationService');
+const { createObservation, listObservations } = require('../services/observationService');
 const { ValidationError, ForbiddenError, NotFoundError } = require('../services/taskService');
 
 // M5 observations: /api/children/:childId/observations. Every request needs a login.
@@ -13,6 +13,10 @@ childObservationsRouter.use((req, res, next) => {
   }
   req.childId = childId;
   next();
+});
+
+childObservationsRouter.get('/', (req, res) => {
+  res.json(listObservations(req.user, req.childId));
 });
 
 childObservationsRouter.post('/', (req, res) => {
