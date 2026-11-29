@@ -18,6 +18,17 @@ function addEvent(childId, title, startTime, endTime) {
   ).run(childId, title, startTime, endTime);
 }
 
+// Parent 2 with child 1, and parent 5 with child 6.
+beforeAll(() => {
+  const insertUser = db.prepare(
+    "INSERT INTO users (id, name, email, password_hash, role, parent_id) VALUES (?, ?, ?, 'x', ?, ?)"
+  );
+  insertUser.run(2, 'Ayşe Demir', 'ayse@test.com', 'parent', null);
+  insertUser.run(1, 'Ali Demir', 'ali@test.com', 'child', 2);
+  insertUser.run(5, 'Can Öz', 'can@test.com', 'parent', null);
+  insertUser.run(6, 'Ece Öz', 'ece@test.com', 'child', 5);
+});
+
 beforeEach(() => {
   db.exec('DELETE FROM events');
   // Week of Monday 9 November 2026 is 2026-11-09T00:00 up to 2026-11-16T00:00.
@@ -26,7 +37,7 @@ beforeEach(() => {
   addEvent(1, 'Monday start', '2026-11-09T00:00:00', '2026-11-09T01:00:00');
   addEvent(1, 'Sunday end', '2026-11-15T23:59:00', '2026-11-15T23:59:59');
   addEvent(1, 'Next Monday', '2026-11-16T00:00:00', '2026-11-16T01:00:00');
-  addEvent(2, 'Other child', '2026-11-10T09:00:00', '2026-11-10T10:00:00');
+  addEvent(6, 'Other child', '2026-11-10T09:00:00', '2026-11-10T10:00:00');
 });
 
 describe('GET /api/children/:childId/events?week=YYYY-MM-DD (FR-M3-02)', () => {
@@ -43,8 +54,8 @@ describe('GET /api/children/:childId/events?week=YYYY-MM-DD (FR-M3-02)', () => {
   });
 
   it('does not return events of another child', async () => {
-    const res = await api.get('/api/children/2/events?week=2026-11-09');
-    expect(res.body.map((e) => e.title)).toEqual(['Other child']);
+    const res = await api.get('/api/children/1/events?week=2026-11-09');
+    expect(res.body.map((e) => e.title)).not.toContain('Other child');
   });
 
   it('returns the previous and next week correctly', async () => {

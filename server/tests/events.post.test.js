@@ -20,6 +20,17 @@ const valid = {
   endTime: '18:00',
 };
 
+// Parent 2 with child 1, and parent 5 with child 6.
+beforeAll(() => {
+  const insertUser = db.prepare(
+    "INSERT INTO users (id, name, email, password_hash, role, parent_id) VALUES (?, ?, ?, 'x', ?, ?)"
+  );
+  insertUser.run(2, 'Ayşe Demir', 'ayse@test.com', 'parent', null);
+  insertUser.run(1, 'Ali Demir', 'ali@test.com', 'child', 2);
+  insertUser.run(5, 'Can Öz', 'can@test.com', 'parent', null);
+  insertUser.run(6, 'Ece Öz', 'ece@test.com', 'child', 5);
+});
+
 beforeEach(() => {
   db.exec('DELETE FROM events');
 });
