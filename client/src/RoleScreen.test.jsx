@@ -68,6 +68,29 @@ describe('RoleScreen', () => {
     )
   })
 
+  it.each([
+    ['a parent', parent],
+    ['a specialist', specialist],
+  ])('shows the observations of the demo child to %s (FR-M5-03)', async (_name, user) => {
+    fakeApi()
+
+    render(<RoleScreen user={user} />)
+
+    expect(await screen.findByRole('heading', { name: 'Gözlemler' })).toBeTruthy()
+    expect(globalThis.fetch).toHaveBeenCalledWith('/api/children/1/observations', expect.anything())
+  })
+
+  it('does not show the observations to the child (FR-M5-04)', async () => {
+    fakeApi()
+
+    render(<RoleScreen user={child} />)
+
+    await screen.findByText('Pazartesi, 16 Kasım')
+    expect(screen.queryByRole('heading', { name: 'Gözlemler' })).toBeNull()
+    const urls = globalThis.fetch.mock.calls.map(([url]) => url)
+    expect(urls.some((url) => url.includes('/observations'))).toBe(false)
+  })
+
   it('shows a new event in the schedule right after it is added', async () => {
     fakeApi()
 
