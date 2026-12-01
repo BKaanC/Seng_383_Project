@@ -1,6 +1,10 @@
 const express = require('express');
 const { requireAuth } = require('../auth');
-const { createObservation, listObservations } = require('../services/observationService');
+const {
+  createObservation,
+  listObservations,
+  updateObservation,
+} = require('../services/observationService');
 const { ValidationError, ForbiddenError, NotFoundError } = require('../services/taskService');
 
 // M5 observations: /api/children/:childId/observations. Every request needs a login.
@@ -23,11 +27,26 @@ childObservationsRouter.post('/', (req, res) => {
   res.status(201).json(createObservation(req.user, req.childId, req.body));
 });
 
-childObservationsRouter.use((err, req, res, next) => {
+// /api/observations/:observationId
+const observationsRouter = express.Router();
+observationsRouter.use(requireAuth);
+
+observationsRouter.put('/:observationId', (req, res) => {
+  const observationId = Number(req.params.observationId);
+  if (!Number.isInteger(observationId) || observationId <= 0) {
+    return res.status(400).json({ error: 'Invalid observation id' });
+  }
+  res.json(updateObservation(req.user, observationId, req.body));
+});
+
+function handleErrors(err, req, res, next) {
   if (err instanceof ValidationError) return res.status(400).json({ error: err.message });
   if (err instanceof ForbiddenError) return res.status(403).json({ error: err.message });
   if (err instanceof NotFoundError) return res.status(404).json({ error: err.message });
   next(err);
-});
+}
 
-module.exports = { childObservationsRouter };
+childObservationsRouter.use(handleErrors);
+observationsRouter.use(handleErrors);
+
+module.exports = { childObservationsRouter, observationsRouter };

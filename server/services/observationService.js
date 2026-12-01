@@ -5,6 +5,7 @@ const {
   findChild,
   ValidationError,
   ForbiddenError,
+  NotFoundError,
 } = require('./taskService');
 
 const TEXT_MAX_LENGTH = 1000;
@@ -73,4 +74,27 @@ function listObservations(user, childId) {
     .all(child.id);
 }
 
-module.exports = { createObservation, listObservations };
+// FR-M5-02, FR-M5-05: only the specialist who wrote the observation edits it,
+// and only while still linked to the child. The edit date is saved in edited_at.
+function updateObservation(user, observationId, input) {
+  const existing = db
+    .prepare('SELECT id, child_id AS childId, specialist_id AS specialistId FROM observations WHERE id = ?')
+    .get(observationId);
+  if (!existing) throw new NotFoundError('Observation not found');
+  if (user.role !== 'specialist' || user.id !== existing.specialistId) {
+    throw new ForbiddenError('Only the specialist who wrote the observation can edit it');
+  }
+  if (!isLinkedSpecialist(user, existing.childId)) {
+    throw new ForbiddenError('Only a specialist linked to the child can edit an observation');
+  }
+  const observation = validateObservation(input);
+
+  db.prepare(
+    `UPDATE observations SET area = ?, observed_on = ?, text = ?, edited_at = datetime('now')
+     WHERE id = ?`
+  ).run(observation.area, observation.observedOn, observation.text, existing.id);
+
+  return db.prepare(`${SELECT_OBSERVATION} WHERE o.id = ?`).get(existing.id);
+}
+
+module.exports = { createObservation, listObservations, updateObservation };
