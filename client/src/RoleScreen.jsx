@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AddEventForm from './AddEventForm'
 import MyChildrenPage from './MyChildrenPage'
+import ObservationList from './ObservationList'
 import SpecialistsPage from './SpecialistsPage'
 import TaskList from './TaskList'
 import WeeklySchedule from './WeeklySchedule'
@@ -16,6 +17,9 @@ const ROLES_THAT_ADD_EVENTS = ['parent', 'specialist']
 
 // FR-M7-04: the parent and specialists see the weekly statistics.
 const ROLES_THAT_SEE_STATS = ['parent', 'specialist']
+
+// FR-M5-03, FR-M5-04: the parent and specialists see the observations, the child does not.
+const ROLES_THAT_SEE_OBSERVATIONS = ['parent', 'specialist']
 
 const ROLE_TITLES = {
   parent: 'Ebeveyn',
@@ -47,6 +51,7 @@ function RoleScreen({ user }) {
         role={user.role}
         onChanged={() => setTaskVersion((version) => version + 1)}
       />
+      {ROLES_THAT_SEE_OBSERVATIONS.includes(user.role) && <ObservationList childId={childId} />}
       {user.role === 'parent' && <SpecialistsPage childId={childId} />}
       {user.role === 'specialist' && <MyChildrenPage />}
     </main>
