@@ -28,9 +28,11 @@ async function saveObservation(url, method, observation) {
 // FR-M5-03: the parent and linked specialists see the child's observations,
 // newest first. FR-M5-04: this screen is not shown to the child.
 // FR-M5-01: a linked specialist adds an observation.
-function ObservationList({ childId, role }) {
+// FR-M5-02, FR-M5-05: a specialist edits only their own observations.
+function ObservationList({ childId, role, userId }) {
   const [observations, setObservations] = useState([])
   const [status, setStatus] = useState('loading')
+  const [editingId, setEditingId] = useState(null)
 
   useEffect(() => {
     let ignore = false
@@ -60,8 +62,17 @@ function ObservationList({ childId, role }) {
     setObservations((current) => [...current, created].sort(newestFirst))
   }
 
+  async function editObservation(id, observation) {
+    const updated = await saveObservation(`/api/observations/${id}`, 'PUT', observation)
+    setObservations((current) =>
+      current.map((o) => (o.id === updated.id ? updated : o)).sort(newestFirst)
+    )
+    setEditingId(null)
+  }
+
   // Only a linked specialist can add; an unlinked one gets 403 for the list.
   const canAdd = role === 'specialist' && status === 'ready'
+  const canEdit = (observation) => role === 'specialist' && observation.specialistId === userId
 
   return (
     <section className="observations" aria-labelledby="observations-title">
@@ -85,15 +96,40 @@ function ObservationList({ childId, role }) {
         <ul className="observation-list">
           {observations.map((observation) => (
             <li key={observation.id} className="observation">
-              <span className="observation-meta">
-                {AREA_LABELS[observation.area] ?? observation.area} ·{' '}
-                {formatDate(observation.observedOn)} · {observation.specialistName}
-              </span>
-              <p>{observation.text}</p>
-              {observation.editedAt && (
-                <span className="observation-edited">
-                  Düzenlendi ({formatDate(observation.editedAt)})
-                </span>
+              {editingId === observation.id ? (
+                <ObservationForm
+                  label="Gözlemi düzenle"
+                  submitLabel="Değişiklikleri kaydet"
+                  initial={{
+                    area: observation.area,
+                    observedOn: observation.observedOn,
+                    text: observation.text,
+                  }}
+                  onSave={(changes) => editObservation(observation.id, changes)}
+                  onCancel={() => setEditingId(null)}
+                />
+              ) : (
+                <>
+                  <span className="observation-meta">
+                    {AREA_LABELS[observation.area] ?? observation.area} ·{' '}
+                    {formatDate(observation.observedOn)} · {observation.specialistName}
+                  </span>
+                  <p>{observation.text}</p>
+                  {observation.editedAt && (
+                    <span className="observation-edited">
+                      Düzenlendi ({formatDate(observation.editedAt)})
+                    </span>
+                  )}
+                  {canEdit(observation) && (
+                    <button
+                      type="button"
+                      className="observation-edit-button"
+                      onClick={() => setEditingId(observation.id)}
+                    >
+                      Düzenle
+                    </button>
+                  )}
+                </>
               )}
             </li>
           ))}
