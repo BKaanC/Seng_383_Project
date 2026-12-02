@@ -174,4 +174,109 @@ describe('ObservationList', () => {
       expect(screen.getByText('Henüz gözlem yok.')).toBeTruthy()
     })
   })
+
+  describe('editing an observation (FR-M5-02, FR-M5-05)', () => {
+    const colleague = {
+      ...language,
+      id: 4,
+      specialistId: 5,
+      specialistName: 'Elif Şahin',
+      observedOn: '2026-11-29',
+      text: 'Counted to twenty.',
+    }
+
+    it('shows the edit button only on the specialist’s own observations', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([language, colleague]))
+
+      render(<ObservationList childId={1} role="specialist" userId={3} />)
+
+      const items = await screen.findAllByRole('listitem')
+      expect(within(items[0]).getByRole('button', { name: 'Düzenle' })).toBeTruthy()
+      expect(within(items[1]).queryByRole('button', { name: 'Düzenle' })).toBeNull()
+    })
+
+    it('does not let the parent edit', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([language]))
+
+      render(<ObservationList childId={1} role="parent" userId={2} />)
+
+      await screen.findByText('Named five animals without help.')
+      expect(screen.queryByRole('button', { name: 'Düzenle' })).toBeNull()
+    })
+
+    it('saves the changes and shows the observation as edited, in date order', async () => {
+      const updated = {
+        ...language,
+        observedOn: '2026-11-28',
+        text: 'Named seven animals without help.',
+        editedAt: '2026-12-02 09:15:00',
+      }
+      const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(jsonResponse([language, motor]))
+        .mockResolvedValueOnce(jsonResponse(updated))
+
+      render(<ObservationList childId={1} role="specialist" userId={3} />)
+      const [first] = await screen.findAllByRole('listitem')
+      fireEvent.click(within(first).getByRole('button', { name: 'Düzenle' }))
+
+      const form = screen.getByRole('form', { name: 'Gözlemi düzenle' })
+      expect(within(form).getByLabelText('Gözlem').value).toBe('Named five animals without help.')
+      expect(within(form).getByLabelText('Gözlem tarihi').value).toBe('2026-12-01')
+      fillForm(form, { observedOn: '2026-11-28', text: 'Named seven animals without help.' })
+      fireEvent.click(within(form).getByRole('button', { name: 'Değişiklikleri kaydet' }))
+
+      expect(await screen.findByText('Named seven animals without help.')).toBeTruthy()
+      expect(screen.queryByRole('form', { name: 'Gözlemi düzenle' })).toBeNull()
+      const [url, options] = fetchMock.mock.calls[1]
+      expect(url).toBe('/api/observations/2')
+      expect(options.method).toBe('PUT')
+      expect(JSON.parse(options.body)).toEqual({
+        area: 'language',
+        observedOn: '2026-11-28',
+        text: 'Named seven animals without help.',
+      })
+      // The new date is older than the motor observation, so it moves down.
+      const items = screen.getAllByRole('listitem')
+      expect(within(items[0]).getByText('Climbed the stairs alone.')).toBeTruthy()
+      expect(within(items[1]).getByText('Düzenlendi (02.12.2026)')).toBeTruthy()
+    })
+
+    it('closes the form without saving when the specialist cancels', async () => {
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse([language]))
+
+      render(<ObservationList childId={1} role="specialist" userId={3} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Düzenle' }))
+      const form = screen.getByRole('form', { name: 'Gözlemi düzenle' })
+      fillForm(form, { text: 'Something else' })
+      fireEvent.click(within(form).getByRole('button', { name: 'Vazgeç' }))
+
+      expect(screen.queryByRole('form', { name: 'Gözlemi düzenle' })).toBeNull()
+      expect(screen.getByText('Named five animals without help.')).toBeTruthy()
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps the form open and shows the error when the API refuses', async () => {
+      vi.spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(jsonResponse([language]))
+        .mockResolvedValueOnce(
+          jsonResponse(
+            { error: 'Only a specialist linked to the child can edit an observation' },
+            false,
+            403
+          )
+        )
+
+      render(<ObservationList childId={1} role="specialist" userId={3} />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Düzenle' }))
+      const form = screen.getByRole('form', { name: 'Gözlemi düzenle' })
+      fillForm(form, { text: 'Changed text' })
+      fireEvent.click(within(form).getByRole('button', { name: 'Değişiklikleri kaydet' }))
+
+      expect((await within(form).findByRole('alert')).textContent).toBe(
+        'Gözlem kaydedilemedi: Only a specialist linked to the child can edit an observation'
+      )
+      expect(within(form).getByLabelText('Gözlem').value).toBe('Changed text')
+    })
+  })
 })
