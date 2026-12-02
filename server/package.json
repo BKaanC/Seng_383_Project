@@ -30,6 +30,7 @@
       "*.js",
       "routes/**/*.js",
       "services/**/*.js",
+      "ai/**/*.js",
       "!seed.js",
       "!index.js"
     ]
