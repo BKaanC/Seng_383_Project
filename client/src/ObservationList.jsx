@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { authFetch } from './api'
+import ObservationForm from './ObservationForm'
 import { AREA_LABELS } from './taskAreas'
 import './Observations.css'
 
@@ -8,9 +9,26 @@ function formatDate(value) {
   return `${day}.${month}.${year}`
 }
 
+// Newest first, like the API: by date, then by the order they were added.
+function newestFirst(a, b) {
+  return b.observedOn.localeCompare(a.observedOn) || b.id - a.id
+}
+
+async function saveObservation(url, method, observation) {
+  const res = await authFetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(observation),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
+  return data
+}
+
 // FR-M5-03: the parent and linked specialists see the child's observations,
 // newest first. FR-M5-04: this screen is not shown to the child.
-function ObservationList({ childId }) {
+// FR-M5-01: a linked specialist adds an observation.
+function ObservationList({ childId, role }) {
   const [observations, setObservations] = useState([])
   const [status, setStatus] = useState('loading')
 
@@ -36,6 +54,14 @@ function ObservationList({ childId }) {
       ignore = true
     }
   }, [childId])
+
+  async function addObservation(observation) {
+    const created = await saveObservation(`/api/children/${childId}/observations`, 'POST', observation)
+    setObservations((current) => [...current, created].sort(newestFirst))
+  }
+
+  // Only a linked specialist can add; an unlinked one gets 403 for the list.
+  const canAdd = role === 'specialist' && status === 'ready'
 
   return (
     <section className="observations" aria-labelledby="observations-title">
@@ -72,6 +98,15 @@ function ObservationList({ childId }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {canAdd && (
+        <ObservationForm
+          label="Gözlem ekle"
+          title="Yeni gözlem ekle"
+          submitLabel="Gözlemi kaydet"
+          onSave={addObservation}
+        />
       )}
     </section>
   )

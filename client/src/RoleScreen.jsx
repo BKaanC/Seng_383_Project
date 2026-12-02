@@ -51,7 +51,9 @@ function RoleScreen({ user }) {
         role={user.role}
         onChanged={() => setTaskVersion((version) => version + 1)}
       />
-      {ROLES_THAT_SEE_OBSERVATIONS.includes(user.role) && <ObservationList childId={childId} />}
+      {ROLES_THAT_SEE_OBSERVATIONS.includes(user.role) && (
+        <ObservationList childId={childId} role={user.role} />
+      )}
       {user.role === 'parent' && <SpecialistsPage childId={childId} />}
       {user.role === 'specialist' && <MyChildrenPage />}
     </main>

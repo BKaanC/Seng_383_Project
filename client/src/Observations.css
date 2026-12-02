@@ -42,3 +42,27 @@
 .observation-edited {
   font-style: italic;
 }
+
+.observation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 22rem;
+  margin-top: 8px;
+}
+
+.observation-form h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.observation-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.observation-form-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
