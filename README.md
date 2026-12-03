@@ -79,8 +79,19 @@ docs/     SRS, SDD and PMP
 |---|---|---|---|
 | `PORT` | server | `3001` | API port |
 | `DB_PATH` | server | `server/data/app.db` | SQLite file (`:memory:` in tests) |
+| `JWT_SECRET` | server | development value | Secret used to sign login tokens |
+| `AI_MODE` | server | `mock` | `mock` returns a fixed summary without calling the AI service (tests, CI); `gemini` calls the Gemini API |
+| `GEMINI_API_KEY` | server | – | Gemini API key, needed only when `AI_MODE=gemini` |
+| `GEMINI_MODEL` | server | `gemini-2.5-flash` | Gemini model used for the summary |
+| `AI_TIMEOUT_MS` | server | `20000` | How long to wait for the AI service |
 
-Secrets (JWT secret, Gemini API key) will be kept in `server/.env`, which is never committed.
+Secrets (JWT secret, Gemini API key) are kept in `server/.env`, which is never committed. `npm start` reads this file if it exists. To set it up:
+
+```bash
+cp server/.env.example server/.env   # then fill in GEMINI_API_KEY and set AI_MODE=gemini
+```
+
+Without `server/.env` the server runs in mock mode.
 
 ## Data
 
