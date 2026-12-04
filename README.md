@@ -15,7 +15,7 @@ Demo accounts (seed data, password `Test1234`): `ayse@test.com` (parent), `zeyne
 
 ## Requirements
 
-- Node.js 22 or newer (`node -v`)
+- Node.js 22.9 or newer (`node -v`); `npm start` uses `--env-file-if-exists`, added in 22.9
 - npm 10 or newer
 
 ## Getting started
