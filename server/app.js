@@ -7,6 +7,7 @@ const eventsRouter = require('./routes/events');
 const { childTasksRouter, tasksRouter } = require('./routes/tasks');
 const statsRouter = require('./routes/stats');
 const { childObservationsRouter, observationsRouter } = require('./routes/observations');
+const summaryRouter = require('./routes/summary');
 const linksRouter = require('./routes/links')
 
 const app = express();
@@ -58,6 +59,7 @@ app.use('/api/tasks', tasksRouter);
 app.use('/api/children/:childId/stats', statsRouter);
 app.use('/api/children/:childId/observations', childObservationsRouter);
 app.use('/api/observations', observationsRouter);
+app.use('/api/children/:childId/summary', summaryRouter);
 app.use('/api', linksRouter)
 
 module.exports = app;
