@@ -18,6 +18,16 @@ async function logOut(page) {
   await expect(page.getByRole('button', { name: 'Giriş yap' })).toBeVisible();
 }
 
+// Calls the API from the page with the logged-in user's token, as the screens do,
+// and returns the HTTP status.
+async function apiStatus(page, url) {
+  return page.evaluate(async (path) => {
+    const session = JSON.parse(sessionStorage.getItem('synergy.session'));
+    const res = await fetch(path, { headers: { Authorization: `Bearer ${session.token}` } });
+    return res.status;
+  }, url);
+}
+
 // Today as YYYY-MM-DD in local time, so the task is due in the current week.
 function todayIso() {
   const d = new Date();
@@ -51,4 +61,36 @@ test('Flow 1: a specialist assigns a task, the child completes it and the specia
   // The specialist sees the task as done (FR-M4-04).
   await logIn(page, 'zeynep@test.com');
   await expect(page.getByRole('listitem').filter({ hasText: title }).getByText('Tamamlandı')).toBeVisible();
+});
+
+// Uses the unlinked specialist Murat, so the seed link between Zeynep and Ali stays.
+test('Flow 2: a parent unlinks a specialist and the specialist loses access', async ({ page }) => {
+  const specialists = () => page.getByRole('region', { name: 'Uzmanlar' });
+  const myChildren = () => page.getByRole('region', { name: 'Çocuklarım' });
+
+  // The parent links Murat to Ali (FR-M2-01).
+  await logIn(page, 'ayse@test.com');
+  await expect(page.getByRole('heading', { name: 'Ebeveyn ekranı' })).toBeVisible();
+  await specialists().getByLabel('Uzmanın e-postası').fill('murat@test.com');
+  await specialists().getByRole('button', { name: 'Uzmanı bağla' }).click();
+  await expect(specialists().getByText('Murat Yıldız')).toBeVisible();
+  await logOut(page);
+
+  // While linked, Murat sees Ali and can read his tasks (FR-M2-05, FR-M2-06).
+  await logIn(page, 'murat@test.com');
+  await expect(myChildren().getByText('Ali Demir')).toBeVisible();
+  expect(await apiStatus(page, '/api/children/1/tasks')).toBe(200);
+  await logOut(page);
+
+  // The parent removes the link after confirming (FR-M2-04).
+  await logIn(page, 'ayse@test.com');
+  await specialists().getByRole('button', { name: 'Murat Yıldız bağlantısını kaldır' }).click();
+  await specialists().getByRole('button', { name: 'Evet, kaldır' }).click();
+  await expect(specialists().getByText('Murat Yıldız')).toHaveCount(0);
+  await logOut(page);
+
+  // Ali is gone from Murat's list and the API refuses his tasks with 403 (FR-M2-05).
+  await logIn(page, 'murat@test.com');
+  await expect(myChildren().getByText('Henüz bağlı olduğunuz bir çocuk yok.')).toBeVisible();
+  expect(await apiStatus(page, '/api/children/1/tasks')).toBe(403);
 });
