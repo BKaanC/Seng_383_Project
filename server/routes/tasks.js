@@ -1,5 +1,6 @@
 const express = require('express');
 const { requireAuth } = require('../auth');
+const { requireChildAccess } = require('../middleware/childAccess');
 const {
   listTasks,
   createTask,
@@ -23,20 +24,18 @@ function handleErrors(err, req, res, next) {
 }
 
 // /api/children/:childId/tasks
+// requireChildAccess (FR-M2-05): 400 for an invalid id, 404 for an unknown child,
+// 403 for anyone but the parent, a linked specialist or (for reading) the child.
 const childTasksRouter = express.Router({ mergeParams: true });
 childTasksRouter.use(requireAuth);
-childTasksRouter.use((req, res, next) => {
-  const childId = parseId(req.params.childId);
-  if (!childId) return res.status(400).json({ error: 'Invalid child id' });
-  req.childId = childId;
-  next();
+
+// FR-M4-02: the child sees their own tasks.
+childTasksRouter.get('/', requireChildAccess({ allowChild: true }), (req, res) => {
+  res.json(listTasks(req.childId, req.query.week));
 });
 
-childTasksRouter.get('/', (req, res) => {
-  res.json(listTasks(req.user, req.childId, req.query.week));
-});
-
-childTasksRouter.post('/', (req, res) => {
+// FR-M4-01: the parent or a linked specialist assigns a task.
+childTasksRouter.post('/', requireChildAccess(), (req, res) => {
   res.status(201).json(createTask(req.user, req.childId, req.body));
 });
 
