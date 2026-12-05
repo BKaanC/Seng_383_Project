@@ -5,11 +5,13 @@ const app = require('../app');
 const db = require('../db');
 const { signToken } = require('../auth');
 
-// Users: parent 2 with child 1, another parent 5 with child 6, specialist 3.
+// Users: parent 2 with child 1, another parent 5 with child 6,
+// specialist 3 linked to child 1, specialist 4 linked to nobody.
 const users = {
   child: { id: 1, role: 'child' },
   parent: { id: 2, role: 'parent' },
   specialist: { id: 3, role: 'specialist' },
+  unlinkedSpecialist: { id: 4, role: 'specialist' },
   otherParent: { id: 5, role: 'parent' },
   otherChild: { id: 6, role: 'child' },
 };
@@ -27,6 +29,7 @@ const valid = {
 
 beforeEach(() => {
   db.exec('DELETE FROM tasks');
+  db.exec('DELETE FROM specialist_links');
   db.exec('DELETE FROM users');
   const insert = db.prepare(
     "INSERT INTO users (id, name, email, password_hash, role, parent_id) VALUES (?, ?, ?, 'x', ?, ?)"
@@ -34,8 +37,12 @@ beforeEach(() => {
   insert.run(2, 'Ayşe Demir', 'ayse@test.com', 'parent', null);
   insert.run(1, 'Ali Demir', 'ali@test.com', 'child', 2);
   insert.run(3, 'Zeynep Kaya', 'zeynep@test.com', 'specialist', null);
+  insert.run(4, 'Murat Yıldız', 'murat@test.com', 'specialist', null);
   insert.run(5, 'Can Öz', 'can@test.com', 'parent', null);
   insert.run(6, 'Ece Öz', 'ece@test.com', 'child', 5);
+  db.prepare(
+    "INSERT INTO specialist_links (child_id, specialist_id, specialist_type) VALUES (1, 3, 'psychologist')"
+  ).run();
 });
 
 function assign(user = users.specialist, body = valid, childId = 1) {
@@ -207,5 +214,33 @@ describe('PATCH /api/tasks/:taskId', () => {
       .set(auth(users.child))
       .send({ status: 'done' });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('access to a child’s tasks (FR-M2-05)', () => {
+  it('does not let a specialist who is not linked assign a task', async () => {
+    const res = await assign(users.unlinkedSpecialist);
+    expect(res.status).toBe(403);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM tasks').get().n).toBe(0);
+  });
+
+  it('does not show the tasks to a specialist who is not linked', async () => {
+    await assign();
+    const res = await request(app).get('/api/children/1/tasks').set(auth(users.unlinkedSpecialist));
+    expect(res.status).toBe(403);
+  });
+
+  it('stops a specialist as soon as the link is removed', async () => {
+    await assign();
+    db.exec('DELETE FROM specialist_links');
+    const list = await request(app).get('/api/children/1/tasks').set(auth(users.specialist));
+    const add = await assign(users.specialist);
+    expect(list.status).toBe(403);
+    expect(add.status).toBe(403);
+  });
+
+  it('requires a login', async () => {
+    const res = await request(app).get('/api/children/1/tasks');
+    expect(res.status).toBe(401);
   });
 });

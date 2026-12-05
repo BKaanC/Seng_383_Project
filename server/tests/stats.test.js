@@ -10,6 +10,7 @@ const users = {
   child: { id: 1, role: 'child' },
   parent: { id: 2, role: 'parent' },
   specialist: { id: 3, role: 'specialist' },
+  unlinkedSpecialist: { id: 4, role: 'specialist' },
   otherParent: { id: 5, role: 'parent' },
 };
 
@@ -21,6 +22,7 @@ const WEEK = '2026-11-30';
 
 beforeEach(() => {
   db.exec('DELETE FROM tasks');
+  db.exec('DELETE FROM specialist_links');
   db.exec('DELETE FROM users');
   const insertUser = db.prepare(
     "INSERT INTO users (id, name, email, password_hash, role, parent_id) VALUES (?, ?, ?, 'x', ?, ?)"
@@ -28,8 +30,13 @@ beforeEach(() => {
   insertUser.run(2, 'Ayşe Demir', 'ayse@test.com', 'parent', null);
   insertUser.run(1, 'Ali Demir', 'ali@test.com', 'child', 2);
   insertUser.run(3, 'Zeynep Kaya', 'zeynep@test.com', 'specialist', null);
+  insertUser.run(4, 'Murat Yıldız', 'murat@test.com', 'specialist', null);
   insertUser.run(5, 'Can Öz', 'can@test.com', 'parent', null);
   insertUser.run(6, 'Ece Öz', 'ece@test.com', 'child', 5);
+  // Specialist 3 is linked to child 1; specialist 4 is linked to nobody.
+  db.prepare(
+    "INSERT INTO specialist_links (child_id, specialist_id, specialist_type) VALUES (1, 3, 'psychologist')"
+  ).run();
 
   const insertTask = db.prepare(
     `INSERT INTO tasks (child_id, assigned_by, title, area, due_date, status)
@@ -90,9 +97,14 @@ describe('GET /api/children/:childId/stats', () => {
     expect(res.body.total).toEqual({ done: 0, total: 0, rate: null });
   });
 
-  it('shows the statistics to a specialist (FR-M7-04)', async () => {
+  it('shows the statistics to a linked specialist (FR-M7-04)', async () => {
     const res = await getStats(users.specialist);
     expect(res.status).toBe(200);
+  });
+
+  it('does not show the statistics to a specialist who is not linked (FR-M2-05)', async () => {
+    const res = await getStats(users.unlinkedSpecialist);
+    expect(res.status).toBe(403);
   });
 
   it('does not show the statistics to another family’s parent', async () => {

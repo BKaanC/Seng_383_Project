@@ -1,24 +1,20 @@
 const express = require('express');
 const { requireAuth } = require('../auth');
+const { requireChildAccess } = require('../middleware/childAccess');
 const { weeklyStats } = require('../services/statsService');
-const { ValidationError, ForbiddenError, NotFoundError } = require('../services/taskService');
+const { ValidationError } = require('../services/taskService');
 
 // M7 weekly statistics: /api/children/:childId/stats?week=YYYY-MM-DD
+// FR-M7-04: only the parent and linked specialists, not the child (FR-M2-05).
 const router = express.Router({ mergeParams: true });
 router.use(requireAuth);
 
-router.get('/', (req, res) => {
-  const childId = Number(req.params.childId);
-  if (!Number.isInteger(childId) || childId <= 0) {
-    return res.status(400).json({ error: 'Invalid child id' });
-  }
-  res.json(weeklyStats(req.user, childId, req.query.week));
+router.get('/', requireChildAccess(), (req, res) => {
+  res.json(weeklyStats(req.childId, req.query.week));
 });
 
 router.use((err, req, res, next) => {
   if (err instanceof ValidationError) return res.status(400).json({ error: err.message });
-  if (err instanceof ForbiddenError) return res.status(403).json({ error: err.message });
-  if (err instanceof NotFoundError) return res.status(404).json({ error: err.message });
   next(err);
 });
 
