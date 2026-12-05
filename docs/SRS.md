@@ -1,8 +1,8 @@
 # Software Requirements Specification (SRS)
 
 **Team name:** Synergy  
-**Version:** ☑ First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-11-02
+**Version:** ☐ First version (Week 6) ☑ Final (Week 10)  
+**Last updated:** 2026-12-05
 
 ---
 
@@ -73,6 +73,7 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M4-04 | The system shall show the assigner the status (pending / done) of the tasks they assigned. | Must |
 | FR-M4-05 | The system shall reject a task that has no title, no development area or no due date. | Must |
 | FR-M4-06 | The system shall prevent a child from changing tasks that belong to another child. | Must |
+| FR-M4-07 | The system shall show a clear message in the assign task form for each missing required field instead of sending the form. | Should |
 
 ### M5 – Specialist entries
 
@@ -101,7 +102,7 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M7-01 | The system shall calculate the task completion rate for a selected week as completed tasks divided by tasks due that week. | Must |
 | FR-M7-02 | The system shall show the completion rate for the week in total and for each development area. | Must |
 | FR-M7-03 | The system shall show "no tasks" instead of a rate for a week or area with no tasks. | Must |
-| FR-M7-04 | The system shall show the statistics to the parent and to linked specialists. | Must |
+| FR-M7-04 | The system shall show the statistics to the parent and to linked specialists, and not to the child. | Must |
 
 ### M8 – Role-based AI summary
 
@@ -131,6 +132,8 @@ A child's development is followed by many people at once (parents, teachers, psy
 ---
 
 ## 4. Critical Flows and Acceptance Criteria
+
+Each flow is checked by an end-to-end test in `e2e/tests/critical-flows.spec.js`, which runs in CI on every pull request (see SDD, section 6).
 
 | Flow | Related requirements | Acceptance criteria |
 |---|---|---|
@@ -192,3 +195,4 @@ flowchart LR
 |---|---|---|
 | 2026-11-02 | First version: requirements for M1–M8, non-functional requirements and critical flows | Synergy team |
 | 2026-11-03 | Reviewed M1, M2, M6 requirements; added FR-M2-07, FR-M2-08 | Aleyna Tanrıverdi |
+| 2026-12-05 | Final version: added FR-M4-07 (form messages), FR-M7-04 now says the child does not see the statistics, critical flows linked to their end-to-end tests | Bekir Kaan Çalışkan |
