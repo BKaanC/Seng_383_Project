@@ -1,8 +1,8 @@
 # Software Design Document (SDD)
 
 **Team name:** Synergy  
-**Version:** ☑ First version (Week 6) ☐ Final (Week 10)  
-**Last updated:** 2026-11-14
+**Version:** ☐ First version (Week 6) ☑ Final (Week 10)  
+**Last updated:** 2026-12-05
 
 ---
 
@@ -51,10 +51,10 @@ flowchart LR
 | M1 – Login and roles | Aleyna Tanrıverdi | `auth.js` (`signToken`, `requireAuth`, later `requireRole`), `POST /api/login` and `GET /api/me` in `app.js`, `LoginForm`, `Root`, `RoleScreen`, `api.js` (`login`, `authFetch`, session in `sessionStorage`) | FR-M1-01 … FR-M1-06 |
 | M2 – Linking specialists | Aleyna Tanrıverdi | `routes/links.js`, `services/linkService.js`, `middleware/childAccess.js` (`requireChildAccess`), `SpecialistsPage`, `MyChildrenPage` | FR-M2-01 … FR-M2-06 |
 | M3 – Weekly schedule | Irmak Konak | `routes/events.js`, `services/eventService.js`, `WeeklySchedule` component, `AddEventForm` | FR-M3-01 … FR-M3-06 |
-| M4 – Tasks | Bekir Kaan Çalışkan | `routes/tasks.js`, `services/taskService.js`, `TaskList`, `AssignTaskForm`, `ChildTasksPage` | FR-M4-01 … FR-M4-06 |
+| M4 – Tasks | Bekir Kaan Çalışkan | `routes/tasks.js` (`childTasksRouter`, `tasksRouter`), `services/taskService.js` (`validateNewTask`, `listTasks`, `createTask`, `completeTask`), `TaskList` (child: "Tamamladım" button; parent and specialist: status), `AssignTaskForm`, `taskAreas.js` (Turkish area labels) | FR-M4-01 … FR-M4-07 |
 | M5 – Specialist entries | Irmak Konak | `routes/observations.js`, `services/observationService.js`, `ObservationList`, `ObservationForm` | FR-M5-01 … FR-M5-05 |
 | M6 – Documents | Aleyna Tanrıverdi | `routes/documents.js` (multer upload), `services/documentService.js`, `DocumentsPage` | FR-M6-01 … FR-M6-05 |
-| M7 – Weekly statistics | Bekir Kaan Çalışkan | `services/statsService.js` (`completionRate`), `routes/stats.js`, `WeeklyStats` component | FR-M7-01 … FR-M7-04 |
+| M7 – Weekly statistics | Bekir Kaan Çalışkan | `services/statsService.js` (`completionRate`, `weeklyStats`), `routes/stats.js`, `WeeklyStats` component (follows the week shown in `WeeklySchedule` and reloads when a task changes) | FR-M7-01 … FR-M7-04 |
 | M8 – Role-based AI summary | Irmak Konak | `ai/index.js` (provider switch), `ai/geminiClient.js`, `ai/mockClient.js`, `ai/prompts.js` (parent / specialist prompts), `routes/summary.js`, `AiSummaryCard` | FR-M8-01 … FR-M8-07 |
 
 **Shared parts:** `server/db.js` (connection and table creation), `server/seed.js` (synthetic data), `client/src/api.js` (fetch wrapper that adds the JWT).
@@ -153,7 +153,7 @@ All endpoints are under `/api`, use JSON, and require `Authorization: Bearer <JW
 | DELETE | `/api/children/:childId/specialists/:specialistId` | Unlink a specialist (parent) | M2 |
 | GET | `/api/children/:childId/events?week=YYYY-MM-DD` | Events of the week starting on the given Monday (child access, incl. child) | M3 |
 | POST | `/api/children/:childId/events` | Add an event (parent, linked specialist) | M3 |
-| GET | `/api/children/:childId/tasks?week=YYYY-MM-DD` | Tasks of the week (child access, incl. child) | M4 |
+| GET | `/api/children/:childId/tasks?week=YYYY-MM-DD` | Tasks due in the week; all tasks without `week` (child access, incl. child) | M4 |
 | POST | `/api/children/:childId/tasks` | Assign a task (parent, linked specialist) | M4 |
 | PATCH | `/api/tasks/:taskId` | Mark a task done (the child it belongs to) | M4 |
 | GET | `/api/children/:childId/observations` | List observations (parent, linked specialist) | M5 |
@@ -162,8 +162,10 @@ All endpoints are under `/api`, use JSON, and require `Authorization: Bearer <JW
 | GET | `/api/children/:childId/documents` | List documents (parent, linked specialist) | M6 |
 | POST | `/api/children/:childId/documents` | Upload a PDF / image, multipart (parent, linked specialist) | M6 |
 | GET | `/api/documents/:documentId/file` | Download a document (parent, linked specialist) | M6 |
-| GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Completion rate, total and by area | M7 |
+| GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Completion rate of the week, total and for each of the five areas; `rate` is `null` when there are no tasks (parent, linked specialist) | M7 |
 | POST | `/api/children/:childId/summary` | Generate the role-based AI summary for a week | M8 |
+
+`requireChildAccess` runs before the route handler on every `/api/children/:childId/...` route. It is used with `{ allowChild: true }` where the child may read their own data (events, tasks) and without it everywhere else.
 
 **Error responses:** `400` invalid data, `401` missing or invalid token, `403` no access to this child or action, `404` record not found. The body is `{ "error": "message" }`.
 
@@ -250,9 +252,33 @@ sequenceDiagram
 
 ---
 
-## 6. User Interface
+## 6. Testing
 
-The screens follow the example screens in Appendix A of the assignment; the interface text is in Turkish. Wireframes will be added to `docs/img/` as the screens are built.
+| Level | Tool | Where | What it checks |
+|---|---|---|---|
+| Unit and API | Jest + Supertest | `server/tests/` | Services and every endpoint on an in-memory SQLite database (`DB_PATH=:memory:`), including the 400 / 401 / 403 / 404 cases and access by role and link |
+| Frontend | Vitest + Testing Library | `client/src/*.test.jsx` | Components with a fake `fetch`: what each role sees, form validation, loading and error states |
+| End-to-end | Playwright (Chromium) | `e2e/tests/` | The real client and server together on a separate seeded database (`e2e/.data/e2e.db`), so `server/data/app.db` is never touched |
+
+**Continuous integration.** GitHub Actions (`.github/workflows/ci.yml`) runs three jobs on every pull request and on `main`: *Server* (Jest with coverage), *Client* (lint, Vitest, build) and *E2E* (Playwright). A pull request needs the approval of one teammate, and the team merges it only when all three jobs pass. The Playwright report is uploaded when the E2E job fails.
+
+**End-to-end tests for the critical flows** (`e2e/tests/critical-flows.spec.js`):
+
+| Flow | Test | Steps |
+|---|---|---|
+| Flow 1 | `Flow 1: a specialist assigns a task, the child completes it and the specialist sees it done` | Zeynep assigns a task, Ali marks it "Tamamladım", Zeynep sees "Tamamlandı" |
+| Flow 2 | `Flow 2: a parent unlinks a specialist and the specialist loses access` | Ayşe links Murat, Murat sees Ali; Ayşe removes the link, Ali is gone from Murat's list and the tasks API returns 403 |
+| Flow 3 | Added with the M8 summary card | The parent requests the summary in mock mode and sees the "AI-generated" label |
+
+`e2e/tests/login.spec.js` also checks login for each role and the wrong password message. Flow 2 uses the specialist Murat so that the seed link between Zeynep and Ali stays for Flow 1.
+
+**Coverage.** Backend coverage is measured in the *Server* job (`npm run test:coverage`). At v0.2 the backend branch coverage is above 90%, well over the 40% target in NFR-04.
+
+---
+
+## 7. User Interface
+
+The screens follow the example screens in Appendix A of the assignment; the interface text is in Turkish. Screenshots are taken from the running application with the seed data.
 
 | Screen | Image | Module |
 |---|---|---|
@@ -261,14 +287,16 @@ The screens follow the example screens in Appendix A of the assignment; the inte
 | Parent – linked specialists | `docs/img/ui-specialists.png` (to be added) | M2 |
 | Parent – documents | `docs/img/ui-documents.png` (to be added) | M6 |
 | Specialist – child profile and new observation | `docs/img/ui-specialist-child.png` (to be added) | M2, M5, M8 |
-| Specialist – assign and track tasks | `docs/img/ui-assign-task.png` (to be added) | M4 |
-| Child – my tasks and schedule | `docs/img/ui-child-tasks.png` (to be added) | M3, M4 |
+| Specialist – assign and track tasks | ![Assign and track tasks](img/ui-assign-task.png) | M4 |
+| Child – my tasks | ![My tasks](img/ui-child-tasks.png) | M4 |
+| Parent and specialist – weekly statistics | ![Weekly statistics](img/ui-weekly-stats.png) | M7 |
 
 ---
 
-## 7. Change Log
+## 8. Change Log
 
 | Date | Change | By |
 |---|---|---|
 | 2026-11-02 | First version: architecture, module design, data model, API and critical flows | Synergy team |
 | 2026-11-14 | Children stored in the `users` table (role `child`, `parent_id`) instead of a separate CHILD table; login paths changed to `/api/login` and `/api/me`; M1 components updated to the code | Bekir Kaan Çalışkan |
+| 2026-12-05 | Final version: M4 and M7 components and API rows updated to the code, `requireChildAccess` use described, new Testing section (unit, frontend, end-to-end, CI, coverage), screenshots for M4 and M7 | Bekir Kaan Çalışkan |
