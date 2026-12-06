@@ -86,7 +86,7 @@ Development is split by module, so every member works on both frontend and backe
 | Sprint 5 | Week 8 (16–22 Nov) | Finish M1–M4 (including M2); first end-to-end test running in CI; PMP-4 | Release v0.1 (M1–M4), mid-term demo in class on 23 Nov (Week 9) |
 | Sprint 6 | Week 9 (23–29 Nov) | Finish M2 (list and unlink, child access check, linking screen) and connect M3 and M4 to the access check; M5–M8 development; end-to-end tests for 3 critical flows | M2 complete, M5–M8 in progress |
 | Sprint 7 | Week 10 (30 Nov–6 Dec) | Release v0.2 (M1–M8), end-to-end tests for 3 critical flows, SRS and SDD final, PMP-5 | Release v0.2 (M1–M8), Week 10 |
-| Sprint 8 | Week 11 (7–13 Dec) | Finish M6 (documents list, download and screen), event edit and delete (FR-M3-06), PMP-6 | M6 complete, PMP-6 done |
+| Sprint 8 | Week 11 (7–13 Dec) | Finish M6 (documents screen), event edit and delete (FR-M3-06), PMP-6 | M6 complete, PMP-6 done |
 | Sprint 9 | Week 12 (14–20 Dec) | An end-to-end test for each of M1–M8, final report with the demo video link, peer review | Release v1.0; final evaluation in the lab on 21 Dec (Week 13) |
 
 ---
@@ -150,7 +150,7 @@ Review at the end of Sprint 5 (22 November 2026, Week 8), the day before the v0.
 
 Following the course schedule, this section is the progress review for Release v0.2 at the end of Sprint 7 (6 December 2026, Week 10). The final state at v1.0 is recorded in the final report. Statuses are taken from Jira; an item is Done when its pull request is merged into `main`.
 
-**Jira board screenshot:** ![Sprint 7 board](img/pmp5-sprint7-board.png)
+**Jira board screenshot** (backlog view of Sprint 7, all 14 tasks Done): ![Sprint 7 board](img/pmp5-sprint7-board.png)
 
 | Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
@@ -161,14 +161,14 @@ Following the course schedule, this section is the progress review for Release v
 | M3 – Weekly schedule | Complete | Done for v0.2: events are protected by the child access check; event edit and delete (FR-M3-06, Should) move to Sprint 8 |
 | M4 – Tasks | Complete | Done: assign, list, mark done, form messages, access check |
 | M5 – Specialist entries | Complete | Done: add, list and edit own observations, observation screen |
-| M6 – Documents | Complete | In progress: the upload API (PDF, JPEG, PNG, up to 5 MB) is in `main`; listing, download and the documents screen move to Sprint 8 |
+| M6 – Documents | Complete | In progress: the API is complete in `main` (upload of PDF, JPEG and PNG up to 5 MB, list and download, SYN-68 and SYN-69); the documents screen moves to Sprint 8 |
 | M7 – Weekly statistics | Complete | Done: completion rate in total and by area, statistics screen |
 | M8 – Role-based AI summary | Complete | Done: AI module with mock mode, role-based summary endpoint, summary card with the "AI-generated" label and source links |
 | Test infrastructure | End-to-end tests for 3 critical flows | Done: Flow 1 (task), Flow 2 (unlink) and Flow 3 (AI summary) run in CI on every pull request; backend branch coverage is above 90% |
 
 **Changes to the plan:**
 
-- **M6 is not complete in v0.2.** M6 started in Sprint 7 after M2, which Aleyna also owns, was finished. The upload API is done; listing, download and the documents screen move to Sprint 8.
+- **M6 is not complete in v0.2.** M6 started in Sprint 7 after M2, which Aleyna also owns, was finished. The upload, list and download API is done; the documents screen moves to Sprint 8.
 - **Final evaluation moved.** The course moved the final evaluation to 21 December (Week 13), so the plan gets a Sprint 9 (Week 12) for Release v1.0, an end-to-end test for each module and the peer review; Sprint 8 (Week 11) finishes M6 and the remaining Should requirements and delivers PMP-6.
 - **Access check on all child routes.** M3, M4, M7, M5 and M8 now use the shared `requireChildAccess` middleware from M2 (SYN-60, SYN-67), so an unlinked specialist gets 403 everywhere; the temporary "specialists are allowed" rules were removed.
 - **Seed data in the current week.** Events, tasks and observations are placed in the current week whenever the seed runs, so the demo always shows data in the schedule, statistics and AI summary.
