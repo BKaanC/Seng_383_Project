@@ -46,7 +46,7 @@
 
 ### Work Packages (Epics)
 
-Development is split by module, so every member works on both frontend and backend. The team uses one-week sprints (Monday–Sunday). Section 2 has class on Mondays, so each in-class milestone is reached by the end of the sprint before it. Task counts are taken from Jira on 22 November 2026 and are updated at the end of each sprint.
+Development is split by module, so every member works on both frontend and backend. The team uses one-week sprints (Monday–Sunday). Section 2 has class on Mondays, so each in-class milestone is reached by the end of the sprint before it. Task counts are taken from Jira on 6 December 2026 and are updated at the end of each sprint. Five cross-module tasks have no epic: the Playwright setup (SYN-34), the end-to-end tests for the critical flows (SYN-54), the access check on the tasks and stats routes (SYN-67) and the two releases (SYN-44, SYN-70).
 
 | Epic | Owner | Number of tasks | Planned sprint(s) |
 |---|---|---|---|
@@ -54,18 +54,18 @@ Development is split by module, so every member works on both frontend and backe
 | PMP-2 – Work packages and sprint plan | Bekir Kaan Çalışkan | 1 | Sprint 2 |
 | PMP-3 – Progress review: mid-term (v0.1) | Bekir Kaan Çalışkan | 1 | Sprint 4 |
 | PMP-4 – Progress review: v0.2 | Bekir Kaan Çalışkan | 1 | Sprint 5 |
-| PMP-5 – Progress review: final (v1.0) | Bekir Kaan Çalışkan | 0 | Sprint 7 |
+| PMP-5 – Progress review: final (v1.0) | Bekir Kaan Çalışkan | 1 | Sprint 7 |
 | PMP-6 – Retrospective | Bekir Kaan Çalışkan | 0 | Sprint 8 |
-| SRS – Software requirements specification | Bekir Kaan Çalışkan (each member writes own modules) | 4 | Sprint 2 (first), Sprint 7 (final) |
+| SRS – Software requirements specification | Bekir Kaan Çalışkan (each member writes own modules) | 6 | Sprint 2 (first), Sprint 7 (final) |
 | DESIGN – Software design document | Bekir Kaan Çalışkan (each member writes own modules) | 1 | Sprint 2 (first), Sprint 7 (final) |
 | M1 – Login and roles | Aleyna Tanrıverdi | 4 | Sprint 2–5 |
 | M2 – Linking specialists | Aleyna Tanrıverdi | 5 | Sprint 5–6 |
-| M3 – Weekly schedule | Irmak Konak | 9 | Sprint 1–2, Sprint 3–5 |
-| M4 – Tasks | Bekir Kaan Çalışkan | 2 | Sprint 4–5 |
-| M5 – Specialist entries | Irmak Konak | 0 | Sprint 5–7 |
-| M6 – Documents | Aleyna Tanrıverdi | 0 | Sprint 5–7 |
-| M7 – Weekly statistics | Bekir Kaan Çalışkan | 0 | Sprint 5–7 |
-| M8 – Role-based AI summary | Irmak Konak | 0 | Sprint 5–7 |
+| M3 – Weekly schedule | Irmak Konak | 10 | Sprint 1–2, Sprint 3–5 |
+| M4 – Tasks | Bekir Kaan Çalışkan | 3 | Sprint 4–5 |
+| M5 – Specialist entries | Irmak Konak | 4 | Sprint 7 |
+| M6 – Documents | Aleyna Tanrıverdi | 2 | Sprint 7–8 |
+| M7 – Weekly statistics | Bekir Kaan Çalışkan | 2 | Sprint 6 |
+| M8 – Role-based AI summary | Irmak Konak | 3 | Sprint 7 |
 
 **Cross-module responsibilities:**
 
@@ -85,8 +85,9 @@ Development is split by module, so every member works on both frontend and backe
 | Sprint 4 | Week 7 (9–15 Nov) | M1 login and roles; M3 weekly schedule and M4 tasks in progress; PMP-3 | M1 login in `main`, PMP-3 done |
 | Sprint 5 | Week 8 (16–22 Nov) | Finish M1–M4 (including M2); first end-to-end test running in CI; PMP-4 | Release v0.1 (M1–M4), mid-term demo in class on 23 Nov (Week 9) |
 | Sprint 6 | Week 9 (23–29 Nov) | Finish M2 (list and unlink, child access check, linking screen) and connect M3 and M4 to the access check; M5–M8 development; end-to-end tests for 3 critical flows | M2 complete, M5–M8 in progress |
-| Sprint 7 | Week 10 (30 Nov–6 Dec) | Branch coverage ≥ 40%; SRS and SDD final; PMP-5 | Release v0.2 (M1–M8), Week 10 |
-| Sprint 8 | Week 11 (7–13 Dec) | An end-to-end test for each of M1–M8, branch coverage ≥ 60%, final report, PMP-6, presentation | Release v1.0, final demo in class on 14 Dec (Week 12) |
+| Sprint 7 | Week 10 (30 Nov–6 Dec) | Release v0.2 (M1–M8), end-to-end tests for 3 critical flows, SRS and SDD final, PMP-5 | Release v0.2 (M1–M8), Week 10 |
+| Sprint 8 | Week 11 (7–13 Dec) | Finish M6 (documents list, download and screen), event edit and delete (FR-M3-06), PMP-6 | M6 complete, PMP-6 done |
+| Sprint 9 | Week 12 (14–20 Dec) | An end-to-end test for each of M1–M8, final report with the demo video link, peer review | Release v1.0; final evaluation in the lab on 21 Dec (Week 13) |
 
 ---
 
@@ -147,14 +148,30 @@ Review at the end of Sprint 5 (22 November 2026, Week 8), the day before the v0.
 
 ## PMP-5. Progress Review: Final (v1.0)
 
-**Jira board screenshot:**  
+Following the course schedule, this section is the progress review for Release v0.2 at the end of Sprint 7 (6 December 2026, Week 10). The final state at v1.0 is recorded in the final report. Statuses are taken from Jira; an item is Done when its pull request is merged into `main`.
+
+**Jira board screenshot:** ![Sprint 7 board](img/pmp5-sprint7-board.png)
 
 | Epic | Planned for this point | Status (Done / In progress / Not started) |
 |---|---|---|
-| | | |
-| | | |
+| PMP-5 – Progress review | Complete (Sprint 7) | Done |
+| SRS / DESIGN | Final versions (Sprint 7) | Done: SRS and SDD marked final; every member reviewed their own modules (SYN-55, SYN-66) |
+| M1 – Login and roles | Complete | Done |
+| M2 – Linking specialists | Complete | Done: list and unlink, the linking screen and `requireChildAccess`, now used by the events, tasks, statistics, observations and summary routes |
+| M3 – Weekly schedule | Complete | Done for v0.2: events are protected by the child access check; event edit and delete (FR-M3-06, Should) move to Sprint 8 |
+| M4 – Tasks | Complete | Done: assign, list, mark done, form messages, access check |
+| M5 – Specialist entries | Complete | Done: add, list and edit own observations, observation screen |
+| M6 – Documents | Complete | In progress: the upload API (PDF, JPEG, PNG, up to 5 MB) is in `main`; listing, download and the documents screen move to Sprint 8 |
+| M7 – Weekly statistics | Complete | Done: completion rate in total and by area, statistics screen |
+| M8 – Role-based AI summary | Complete | Done: AI module with mock mode, role-based summary endpoint, summary card with the "AI-generated" label and source links |
+| Test infrastructure | End-to-end tests for 3 critical flows | Done: Flow 1 (task), Flow 2 (unlink) and Flow 3 (AI summary) run in CI on every pull request; backend branch coverage is above 90% |
 
-**Changes to the plan (if any):**
+**Changes to the plan:**
+
+- **M6 is not complete in v0.2.** M6 started in Sprint 7 after M2, which Aleyna also owns, was finished. The upload API is done; listing, download and the documents screen move to Sprint 8.
+- **Final evaluation moved.** The course moved the final evaluation to 21 December (Week 13), so the plan gets a Sprint 9 (Week 12) for Release v1.0, an end-to-end test for each module and the peer review; Sprint 8 (Week 11) finishes M6 and the remaining Should requirements and delivers PMP-6.
+- **Access check on all child routes.** M3, M4, M7, M5 and M8 now use the shared `requireChildAccess` middleware from M2 (SYN-60, SYN-67), so an unlinked specialist gets 403 everywhere; the temporary "specialists are allowed" rules were removed.
+- **Seed data in the current week.** Events, tasks and observations are placed in the current week whenever the seed runs, so the demo always shows data in the schedule, statistics and AI summary.
 
 ---
 
