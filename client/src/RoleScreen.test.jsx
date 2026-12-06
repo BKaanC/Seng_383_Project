@@ -91,6 +91,27 @@ describe('RoleScreen', () => {
     expect(urls.some((url) => url.includes('/observations'))).toBe(false)
   })
 
+  it.each([
+    ['a parent', parent],
+    ['a specialist', specialist],
+  ])('shows the AI summary card to %s (FR-M8-01)', async (_name, user) => {
+    fakeApi()
+
+    render(<RoleScreen user={user} />)
+
+    expect(await screen.findByRole('heading', { name: 'Haftalık AI özeti' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Özet oluştur' })).toBeTruthy()
+  })
+
+  it('does not show the AI summary card to the child', async () => {
+    fakeApi()
+
+    render(<RoleScreen user={child} />)
+
+    await screen.findByText('Pazartesi, 16 Kasım')
+    expect(screen.queryByRole('heading', { name: 'Haftalık AI özeti' })).toBeNull()
+  })
+
   it('shows a new event in the schedule right after it is added', async () => {
     fakeApi()
 
