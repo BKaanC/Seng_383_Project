@@ -89,10 +89,10 @@ const reseed = db.transaction((users, events, tasks, links, observations) => {
   db.exec('DELETE FROM tasks');
   db.exec('DELETE FROM users');
   db.exec('DELETE FROM events');
-
   db.exec(
     "DELETE FROM sqlite_sequence WHERE name IN ('users', 'events', 'tasks', 'specialist_links', 'observations')"
   );
+  db.exec('DELETE FROM documents');
   for (const u of users) {
     insertUser.run({
       id: u.id,
