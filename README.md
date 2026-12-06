@@ -9,9 +9,9 @@ A web-based decision support platform that brings a child's parent and specialis
 
 ## Current release
 
-**v0.1 – mid-term release.** Parents, specialists and children log in and see a screen for their role (M1). Parents and specialists add events to the child's weekly schedule (M3) and assign tasks that the child marks done (M4). The first part of M2 is in: the specialist links table and the endpoint that links a specialist to a child. Listing and unlinking specialists, the child access check and the linking screen follow in the next sprint.
+**v0.2 – M1–M8.** Parents, specialists and children log in and see a screen for their role (M1). The parent links and unlinks specialists, and only linked specialists can reach a child's data (M2). Parents and specialists add events to the weekly schedule (M3) and assign tasks that the child marks done (M4). Linked specialists write and edit observations (M5). Parents and specialists upload PDF and image documents through the API (M6; the documents screen, listing and download follow in v1.0). The weekly statistics show the completion rate in total and for each development area (M7). Parents and specialists get a role-based weekly AI summary, labelled "AI-generated", with mock mode by default (M8). End-to-end tests cover the three critical flows in CI.
 
-Demo accounts (seed data, password `Test1234`): `ayse@test.com` (parent), `zeynep@test.com` (specialist), `ali@test.com` (child).
+Demo accounts (seed data, password `Test1234`): `ayse@test.com` (parent), `zeynep@test.com` (specialist linked to Ali), `murat@test.com` (specialist, not linked), `ali@test.com` (child). The seed puts the tasks, events and observations in the current week.
 
 ## Requirements
 
