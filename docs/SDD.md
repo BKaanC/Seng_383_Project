@@ -29,6 +29,7 @@ flowchart LR
 - **Access control on the server.** Every request about a child passes through `requireChildAccess`, which checks the *current* parent–child or specialist–child link in the database, not only the role in the JWT. Hiding a button in React is never the only protection.
 - **Single AI module with a mock.** All AI calls go through `server/ai/index.js`. When `AI_MODE=mock` (default in tests and CI) it returns a fixed summary; when `AI_MODE=gemini` it calls the Gemini API with the key from `.env`.
 - **Synthetic data only.** The database is created and filled by `npm run seed`; the database file is not committed.
+- **API proxy in development.** The Vite development server forwards every request that starts with `/api` to the Express server on port 3001 (`client/vite.config.js`), so the client calls relative URLs such as `/api/login`.
 
 ### Technology Stack
 
