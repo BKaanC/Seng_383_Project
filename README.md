@@ -41,7 +41,7 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
-Open http://localhost:5173. The page lists the sample events of the demo child, loaded from the database through the API.
+Open http://localhost:5173 and log in with one of the demo accounts above (password `Test1234`).
 
 ## Tests
 
@@ -85,13 +85,36 @@ docs/     SRS, SDD and PMP
 | `GEMINI_MODEL` | server | `gemini-2.5-flash` | Gemini model used for the summary |
 | `AI_TIMEOUT_MS` | server | `20000` | How long to wait for the AI service |
 
-Secrets (JWT secret, Gemini API key) are kept in `server/.env`, which is never committed. `npm start` reads this file if it exists. To set it up:
+Secrets (JWT secret, Gemini API key) are kept in `server/.env`, which is never committed. `npm start` reads this file if it exists; without it the server uses the defaults above.
 
-```bash
-cp server/.env.example server/.env   # then fill in GEMINI_API_KEY and set AI_MODE=gemini
-```
+## AI summary (M8)
 
-Without `server/.env` the server runs in mock mode.
+Parents and linked specialists see a "Haftalık AI özeti" card at the bottom of their screen. "Özet oluştur" asks for a summary of the week shown in the schedule.
+
+**Mock mode (default).** No setup is needed. The server returns a fixed sample summary marked "Örnek özet (mock mod)" and never calls the AI service. Tests and CI always use this mode.
+
+**Gemini mode.** To get real summaries:
+
+1. Create a free API key at https://aistudio.google.com/apikey.
+2. Create the settings file:
+   ```bash
+   cp server/.env.example server/.env
+   ```
+3. In `server/.env`, set `AI_MODE=gemini` and paste the key after `GEMINI_API_KEY=`.
+4. Restart the server with `npm start`.
+5. Log in as `ayse@test.com` or `zeynep@test.com` and click "Özet oluştur".
+
+Only the selected week's events, tasks and observations of the child are sent, without the names of the child, the parent or the specialists.
+
+**If the summary fails**, the card shows "AI özeti şu an oluşturulamıyor…" and the rest of the screen keeps working. The reason is written to the server terminal as `AI summary failed: …`:
+
+| Message in the server terminal | What to do |
+|---|---|
+| `GEMINI_API_KEY is not set` | Add the key to `server/.env` and restart the server |
+| `The AI service returned HTTP 400` or `403` | Check that the key is correct |
+| `The AI service returned HTTP 404` | The model name is not available; set `GEMINI_MODEL` to a current Flash model from AI Studio |
+| `The AI service returned HTTP 429` | The free quota is used up; wait a minute or switch back to `AI_MODE=mock` |
+| `did not answer within … ms` | Try again, or raise `AI_TIMEOUT_MS` |
 
 ## Data
 
