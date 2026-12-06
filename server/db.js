@@ -53,8 +53,21 @@ db.exec(`
     ),
     linked_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (child_id, specialist_id)
-  )
+  );
+  
+    CREATE TABLE IF NOT EXISTS documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  child_id INTEGER NOT NULL REFERENCES users(id),
+  uploaded_by INTEGER NOT NULL REFERENCES users(id),
+  file_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL CHECK (mime_type IN ('application/pdf', 'image/jpeg', 'image/png')),
+  size_bytes INTEGER NOT NULL,
+  stored_path TEXT NOT NULL,
+  uploaded_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 `);
+
 
 // M5: dated observations a specialist writes about a child (FR-M5-01).
 // edited_at stays null until the author edits the observation (FR-M5-02).
