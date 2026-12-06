@@ -9,7 +9,7 @@ const statsRouter = require('./routes/stats');
 const { childObservationsRouter, observationsRouter } = require('./routes/observations');
 const summaryRouter = require('./routes/summary');
 const linksRouter = require('./routes/links')
-const documentsRouter = require('./routes/documents');
+const documentsRouter = require('./routes/documents');const { childDocumentsRouter, documentFilesRouter } = require('./routes/documents');
 
 const app = express();
 app.use(cors());
@@ -60,7 +60,8 @@ app.use('/api/tasks', tasksRouter);
 app.use('/api/children/:childId/stats', statsRouter);
 app.use('/api/children/:childId/observations', childObservationsRouter);
 app.use('/api/observations', observationsRouter);
-app.use('/api/children/:childId/documents', documentsRouter);
+app.use('/api/children/:childId/documents', childDocumentsRouter);
+app.use('/api/documents', documentFilesRouter);
 app.use('/api/children/:childId/summary', summaryRouter);
 app.use('/api', linksRouter)
 

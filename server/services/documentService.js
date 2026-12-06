@@ -68,5 +68,39 @@ function saveDocument(childId, user, file) {
 
   return db.prepare(`${SELECT_DOCUMENT} WHERE d.id = ?`).get(result.lastInsertRowid);
 }
+// FR-M6-03: newest first.
+function listDocuments(childId) {
+  return db
+    .prepare(`${SELECT_DOCUMENT} WHERE d.child_id = ? ORDER BY d.uploaded_at DESC, d.id DESC`)
+    .all(childId);
+}
 
-module.exports = { saveDocument, uploadDir, SELECT_DOCUMENT, MAX_SIZE_BYTES, DocumentError };
+// FR-M6-04: the row needed to send the file, including where it is on disk.
+function findDocument(documentId) {
+  const document = db
+    .prepare(
+      `SELECT id, child_id AS childId, file_name AS fileName, mime_type AS mimeType,
+              stored_path AS storedPath
+       FROM documents WHERE id = ?`
+    )
+    .get(documentId);
+  if (!document) throw new DocumentError(404, 'Document not found');
+  return document;
+}
+
+function filePathOf(document) {
+  // basename: the path can never point outside the uploads folder.
+  const fullPath = path.join(uploadDir(), path.basename(document.storedPath));
+  if (!fs.existsSync(fullPath)) throw new DocumentError(404, 'File not found');
+  return fullPath;
+}
+module.exports = {
+  saveDocument,
+  listDocuments,
+  findDocument,
+  filePathOf,
+  uploadDir,
+  SELECT_DOCUMENT,
+  MAX_SIZE_BYTES,
+  DocumentError,
+};
