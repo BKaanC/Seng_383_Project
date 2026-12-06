@@ -47,10 +47,12 @@ const sampleEvents = [
 ];
 
 
+// M4 and M7: tasks due in the current week, so the task list, the weekly statistics
+// and the AI summary have data whenever the seed runs; the first one is already done.
 const sampleTasks = [
-  { childId: CHILD_ID, assignedBy: 3, title: 'Name five animals', description: 'Look at the picture book and name the animals.', area: 'language', dueDate: '2026-11-05' },
-  { childId: CHILD_ID, assignedBy: 3, title: 'Read for 20 minutes', description: 'Any book you like.', area: 'language', dueDate: '2026-11-24' },
-  { childId: CHILD_ID, assignedBy: 2, title: 'Tidy your room', description: null, area: 'self_care', dueDate: '2026-11-26' },
+  { childId: CHILD_ID, assignedBy: 3, title: 'Name five animals', description: 'Look at the picture book and name the animals.', area: 'language', dueDate: monday, status: 'done', completedAt: `${monday} 17:30:00` },
+  { childId: CHILD_ID, assignedBy: 3, title: 'Read for 20 minutes', description: 'Any book you like.', area: 'language', dueDate: tuesday, status: 'pending', completedAt: null },
+  { childId: CHILD_ID, assignedBy: 2, title: 'Tidy your room', description: null, area: 'self_care', dueDate: wednesday, status: 'pending', completedAt: null },
 ];
 
 // M5: observations the linked specialist (3) wrote this week; the last one was edited.
@@ -69,8 +71,8 @@ const insertEvent = db.prepare(
 );
 
 const insertTask = db.prepare(
-  `INSERT INTO tasks (child_id, assigned_by, title, description, area, due_date)
-   VALUES (@childId, @assignedBy, @title, @description, @area, @dueDate)`
+  `INSERT INTO tasks (child_id, assigned_by, title, description, area, due_date, status, completed_at)
+   VALUES (@childId, @assignedBy, @title, @description, @area, @dueDate, @status, @completedAt)`
 );
 
 const insertLink = db.prepare(
