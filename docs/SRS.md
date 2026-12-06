@@ -61,7 +61,6 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M3-04 | The system shall show the child their own events for the current week. | Must |
 | FR-M3-05 | The system shall reject an event whose end time is before its start time. | Must |
 | FR-M3-06 | The system shall let the creator of an event edit or delete it. | Should |
-| FR-M3-07 | The Vite client proxy shall redirect requests starting with `/api` to the Express backend running on port 3001. | Must |
 
 ### M4 – Tasks
 
@@ -84,6 +83,7 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M5-03 | The system shall list the child's observations, newest first, to the parent and to linked specialists. | Must |
 | FR-M5-04 | The system shall not show observations to the child, in the interface or through the API. | Must |
 | FR-M5-05 | The system shall prevent a specialist from editing another specialist's observation. | Must |
+| FR-M5-06 | The system shall reject an observation that has no development area, no valid date or no text, or whose text is longer than 1000 characters. | Must |
 
 ### M6 – Documents
 
@@ -115,7 +115,7 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M8-05 | The system shall instruct the AI not to diagnose, suggest treatment or make decisions, and present the summary only as a suggestion. | Must |
 | FR-M8-06 | The system shall provide a mock mode that returns a fixed summary without calling the AI service, used in tests and CI. | Must |
 | FR-M8-07 | The system shall show a clear message when the AI service is unavailable, and the rest of the application shall keep working. | Must |
-| FR-M8-02 | The AI-generated summary reports shall refresh automatically whenever a new sprint milestone or task status changes. | Must |
+| FR-M8-08 | The system shall not send the names of the child, the parent or the specialists to the AI service. | Must |
 
 ---
 
@@ -196,3 +196,4 @@ flowchart LR
 | 2026-11-02 | First version: requirements for M1–M8, non-functional requirements and critical flows | Synergy team |
 | 2026-11-03 | Reviewed M1, M2, M6 requirements; added FR-M2-07, FR-M2-08 | Aleyna Tanrıverdi |
 | 2026-12-05 | Final version: added FR-M4-07 (form messages), FR-M7-04 now says the child does not see the statistics, critical flows linked to their end-to-end tests | Bekir Kaan Çalışkan |
+| 2026-12-06 | Final review of M3, M5, M8: removed the duplicate FR-M8-02 (it conflicted with FR-M8-01, where the summary is made on request); moved FR-M3-07 (Vite proxy) to the SDD as a design detail; added FR-M5-06 and FR-M8-08 | Irmak Konak |
