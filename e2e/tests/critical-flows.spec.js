@@ -94,3 +94,23 @@ test('Flow 2: a parent unlinks a specialist and the specialist loses access', as
   await expect(myChildren().getByText('Henüz bağlı olduğunuz bir çocuk yok.')).toBeVisible();
   expect(await apiStatus(page, '/api/children/1/tasks')).toBe(403);
 });
+
+// The server runs in mock mode (start-server.js), so no real AI service is called.
+test('Flow 3: the parent views the weekly AI summary', async ({ page }) => {
+  const card = () => page.getByRole('region', { name: 'Haftalık AI özeti' });
+
+  // The seed puts events, tasks and observations in the current week.
+  await logIn(page, 'ayse@test.com');
+  await expect(page.getByRole('heading', { name: 'Ebeveyn ekranı' })).toBeVisible();
+  await card().getByRole('button', { name: 'Özet oluştur' }).click();
+
+  // FR-M8-04, FR-M8-06: the summary carries the "AI-generated" label and the mock note.
+  await expect(card().getByText('AI-generated')).toBeVisible();
+  await expect(card().getByText('Örnek özet (mock mod)')).toBeVisible();
+  await expect(card().getByText(/Bu hafta planlanan etkinliklerin/)).toBeVisible();
+
+  // FR-M8-04: it lists the records it was made from, as links on the same screen.
+  const sources = card().getByRole('list').getByRole('link');
+  await expect(sources.first()).toBeVisible();
+  expect(await sources.count()).toBeGreaterThan(0);
+});

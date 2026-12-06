@@ -10,6 +10,8 @@ fs.rmSync(dbPath, { force: true });
 
 process.env.DB_PATH = dbPath;
 process.env.PORT = process.env.PORT || '3001';
+// The end-to-end tests never call the real AI service (FR-M8-06).
+process.env.AI_MODE = 'mock';
 
 require('../server/seed');
 require('../server/index');
