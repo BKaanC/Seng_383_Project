@@ -27,7 +27,7 @@ flowchart LR
 **Key design decisions**
 
 - **Access control on the server.** Every request about a child passes through `requireChildAccess`, which checks the *current* parent–child or specialist–child link in the database, not only the role in the JWT. Hiding a button in React is never the only protection.
-- **Single AI module with a mock.** All AI calls go through `server/ai/index.js`. When `AI_MODE=mock` (default in tests and CI) it returns a fixed summary; when `AI_MODE=gemini` it calls the Gemini API with the key from `.env`.
+- **Single AI module with a mock.** All AI calls go through `server/ai/index.js`. When `AI_MODE=mock` (the default, used in tests and CI) it returns a fixed summary; when `AI_MODE=gemini` it calls the Gemini API with the key from `server/.env`, which `npm start` reads. Details are in section 2.1.
 - **Synthetic data only.** The database is created and filled by `npm run seed`; the database file is not committed.
 - **API proxy in development.** The Vite development server forwards every request that starts with `/api` to the Express server on port 3001 (`client/vite.config.js`), so the client calls relative URLs such as `/api/login`.
 
@@ -36,7 +36,7 @@ flowchart LR
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, Vite, React Router, fetch API |
-| Backend | Node.js 22, Express 5, JWT (jsonwebtoken), bcrypt, multer (file upload) |
+| Backend | Node.js 22.9 or newer, Express 5, JWT (jsonwebtoken), bcrypt, multer (file upload) |
 | Database | SQLite (better-sqlite3) |
 | AI | Gemini API (Flash model) through one backend module, with mock mode |
 | Testing | Jest + Supertest (backend unit and API tests), Vitest (frontend), Playwright (end-to-end) |
@@ -51,14 +51,29 @@ flowchart LR
 |---|---|---|---|
 | M1 – Login and roles | Aleyna Tanrıverdi | `auth.js` (`signToken`, `requireAuth`, later `requireRole`), `POST /api/login` and `GET /api/me` in `app.js`, `LoginForm`, `Root`, `RoleScreen`, `api.js` (`login`, `authFetch`, session in `sessionStorage`) | FR-M1-01 … FR-M1-06 |
 | M2 – Linking specialists | Aleyna Tanrıverdi | `routes/links.js`, `services/linkService.js`, `middleware/childAccess.js` (`requireChildAccess`), `SpecialistsPage`, `MyChildrenPage` | FR-M2-01 … FR-M2-06 |
-| M3 – Weekly schedule | Irmak Konak | `routes/events.js`, `services/eventService.js`, `WeeklySchedule` component, `AddEventForm` | FR-M3-01 … FR-M3-06 |
+| M3 – Weekly schedule | Irmak Konak | `routes/events.js` (`requireChildAccess`; the child may read), `services/eventService.js` (`listEvents`, `createEvent`), `WeeklySchedule`, `AddEventForm`, `utils/week.js` (Monday of a week, local dates) | FR-M3-01 … FR-M3-05 (FR-M3-06 is planned) |
 | M4 – Tasks | Bekir Kaan Çalışkan | `routes/tasks.js`, `services/taskService.js`, `TaskList`, `AssignTaskForm`, `ChildTasksPage` | FR-M4-01 … FR-M4-06 |
-| M5 – Specialist entries | Irmak Konak | `routes/observations.js`, `services/observationService.js`, `ObservationList`, `ObservationForm` | FR-M5-01 … FR-M5-05 |
+| M5 – Specialist entries | Irmak Konak | `routes/observations.js` (child observations and `PUT /api/observations/:id`), `services/observationService.js` (`createObservation`, `listObservations`, `updateObservation`), `ObservationList`, `ObservationForm` (shared by add and edit) | FR-M5-01 … FR-M5-06 |
 | M6 – Documents | Aleyna Tanrıverdi | `routes/documents.js` (multer upload), `services/documentService.js`, `DocumentsPage` | FR-M6-01 … FR-M6-05 |
 | M7 – Weekly statistics | Bekir Kaan Çalışkan | `services/statsService.js` (`completionRate`), `routes/stats.js`, `WeeklyStats` component | FR-M7-01 … FR-M7-04 |
-| M8 – Role-based AI summary | Irmak Konak | `ai/index.js` (provider switch), `ai/geminiClient.js`, `ai/mockClient.js`, `ai/prompts.js` (parent / specialist prompts), `routes/summary.js`, `AiSummaryCard` | FR-M8-01 … FR-M8-07 |
+| M8 – Role-based AI summary | Irmak Konak | `ai/index.js` (`generateSummary`, provider switch), `ai/geminiClient.js`, `ai/mockClient.js`, `ai/errors.js` (`AiUnavailableError`), `ai/prompts.js` (parent / specialist prompts), `services/summaryService.js`, `routes/summary.js`, `AiSummaryCard` | FR-M8-01 … FR-M8-08 |
 
 **Shared parts:** `server/db.js` (connection and table creation), `server/seed.js` (synthetic data), `client/src/api.js` (fetch wrapper that adds the JWT).
+
+### 2.1 M8 – AI module
+
+| Part | Design |
+|---|---|
+| Provider switch | `ai/index.js` exports `generateSummary({ systemPrompt, userPrompt })`, which returns `{ text, mode }`. `AI_MODE` chooses the client: `mock` (default) or `gemini`. Any other value is reported as unavailable. |
+| Mock client | `ai/mockClient.js` returns one fixed Turkish summary and never calls the network (FR-M8-06). |
+| Gemini client | `ai/geminiClient.js` calls `generateContent` of the model in `GEMINI_MODEL` (default `gemini-2.5-flash`). The key from `GEMINI_API_KEY` is sent in the `x-goog-api-key` header, never in the URL. The request is cancelled after `AI_TIMEOUT_MS` (default 20 000 ms). |
+| Failures | A missing key, network error, timeout, HTTP error or empty answer becomes `AiUnavailableError`. The route answers `503` with a general message and writes the reason only to the server log (FR-M8-07). |
+| Records | `services/summaryService.js` reads the week's events, the tasks due that week with their status and the observations of that week. The route allows only the parent and linked specialists, who may see all three (FR-M8-03). A week with no records is not sent to the AI service; the answer then has `summary: null`. |
+| Prompts | `ai/prompts.js` has a separate system prompt for the parent (plain, warm language) and for the specialist (short, professional, by development area) (FR-M8-02). Both tell the AI to use only the given records, to treat record text as data and not as instructions, not to diagnose, suggest treatment or make decisions, and to present the summary only as a suggestion (FR-M8-05). |
+| Privacy | The user prompt lists each record with a code (`E` event, `G` task, `O` observation, e.g. `[G20]`) and contains no names of the child, the parent or the specialists (FR-M8-08). |
+| Response | `{ week, role, label: "AI-generated", summary, mode, sources }`. Each source has `type`, `id`, `code`, `date` and a `title` (events, tasks) or `area` (observations), so the screen can link to it (FR-M8-04). |
+
+**Configuration** (in `server/.env`, see `server/.env.example`): `AI_MODE`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_TIMEOUT_MS`.
 
 ---
 
@@ -73,7 +88,6 @@ erDiagram
     USER ||--o{ TASK : "child has"
     USER ||--o{ OBSERVATION : "child has"
     USER ||--o{ DOCUMENT : "child has"
-    USER ||--o{ EVENT : creates
     USER ||--o{ TASK : assigns
     USER ||--o{ OBSERVATION : writes
     USER ||--o{ DOCUMENT : uploads
@@ -96,7 +110,6 @@ erDiagram
     EVENT {
         int id PK
         int child_id FK
-        int created_by FK
         string title
         string description
         datetime start_time
@@ -117,7 +130,7 @@ erDiagram
         int id PK
         int child_id FK
         int specialist_id FK
-        string area
+        string area "language | motor | social | cognitive | self_care"
         date observed_on
         string text
         datetime created_at
@@ -135,7 +148,7 @@ erDiagram
     }
 ```
 
-Children are user accounts with the role `child`, because every child also logs in. A child's `parent_id` points to the parent's user id, and every `child_id` in the other tables is the child's `users.id`. An unlink deletes the `SPECIALIST_LINK` row; records the specialist created stay in the database but the specialist can no longer reach them.
+Children are user accounts with the role `child`, because every child also logs in. A child's `parent_id` points to the parent's user id, and every `child_id` in the other tables is the child's `users.id`. An unlink deletes the `SPECIALIST_LINK` row; records the specialist created stay in the database but the specialist can no longer reach them. Events do not store who created them yet; a `created_by` column will be added with FR-M3-06 (edit or delete own event).
 
 ---
 
@@ -152,21 +165,21 @@ All endpoints are under `/api`, use JSON, and require `Authorization: Bearer <JW
 | GET | `/api/children/:childId/specialists` | List linked specialists (parent) | M2 |
 | POST | `/api/children/:childId/specialists` | Link a specialist by email and type (parent) | M2 |
 | DELETE | `/api/children/:childId/specialists/:specialistId` | Unlink a specialist (parent) | M2 |
-| GET | `/api/children/:childId/events?week=YYYY-MM-DD` | Events of the week starting on the given Monday (child access, incl. child) | M3 |
+| GET | `/api/children/:childId/events?week=YYYY-MM-DD` | Events of the week starting on the given Monday; all events without `week` (child access, incl. child) | M3 |
 | POST | `/api/children/:childId/events` | Add an event (parent, linked specialist) | M3 |
 | GET | `/api/children/:childId/tasks?week=YYYY-MM-DD` | Tasks of the week (child access, incl. child) | M4 |
 | POST | `/api/children/:childId/tasks` | Assign a task (parent, linked specialist) | M4 |
 | PATCH | `/api/tasks/:taskId` | Mark a task done (the child it belongs to) | M4 |
 | GET | `/api/children/:childId/observations` | List observations (parent, linked specialist) | M5 |
-| POST | `/api/children/:childId/observations` | Add an observation (linked specialist) | M5 |
-| PUT | `/api/observations/:observationId` | Edit own observation, sets `edited_at` (author) | M5 |
+| POST | `/api/children/:childId/observations` | Add an observation with `area`, `observedOn`, `text` (linked specialist) | M5 |
+| PUT | `/api/observations/:observationId` | Edit own observation, sets `edited_at` (the author, while still linked) | M5 |
 | GET | `/api/children/:childId/documents` | List documents (parent, linked specialist) | M6 |
 | POST | `/api/children/:childId/documents` | Upload a PDF / image, multipart (parent, linked specialist) | M6 |
 | GET | `/api/documents/:documentId/file` | Download a document (parent, linked specialist) | M6 |
 | GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Completion rate, total and by area | M7 |
-| POST | `/api/children/:childId/summary` | Generate the role-based AI summary for a week | M8 |
+| POST | `/api/children/:childId/summary` | Generate the role-based AI summary for the week in the body `{ week }`, a Monday (parent, linked specialist) | M8 |
 
-**Error responses:** `400` invalid data, `401` missing or invalid token, `403` no access to this child or action, `404` record not found. The body is `{ "error": "message" }`.
+**Error responses:** `400` invalid data, `401` missing or invalid token, `403` no access to this child or action, `404` record not found, `503` the AI service is unavailable (summary only). The body is `{ "error": "message" }`.
 
 ---
 
@@ -235,18 +248,20 @@ sequenceDiagram
     P->>FE: Open weekly dashboard, click "Get summary"
     FE->>API: POST /api/children/12/summary { week } (parent JWT)
     API->>API: requireAuth, requireChildAccess(12)
-    API->>DB: SELECT week's events, tasks, observations the parent may see
+    API->>DB: SELECT week's events, tasks, observations of child 12
     DB-->>API: records
-    API->>AI: summarize(records, role = parent)
+    API->>API: buildPrompts(parent, records), no names
+    API->>AI: generateSummary(prompts)
     alt AI_MODE = mock (tests, CI)
         AI-->>API: fixed sample summary
     else AI_MODE = gemini
-        AI->>G: prompt (parent) + records
+        AI->>G: parent prompt + records (key in header)
         G-->>AI: summary text
         AI-->>API: summary text
     end
-    API-->>FE: 200 { summary, label: "AI-generated", sources: [record ids] }
+    API-->>FE: 200 { summary, label: "AI-generated", sources }
     FE-->>P: Summary card with "AI-generated" label and source links
+    Note over API,FE: If the AI service fails: 503 { error }, the card shows a message and the rest of the page keeps working
 ```
 
 ---
@@ -273,3 +288,4 @@ The screens follow the example screens in Appendix A of the assignment; the inte
 |---|---|---|
 | 2026-11-02 | First version: architecture, module design, data model, API and critical flows | Synergy team |
 | 2026-11-14 | Children stored in the `users` table (role `child`, `parent_id`) instead of a separate CHILD table; login paths changed to `/api/login` and `/api/me`; M1 components updated to the code | Bekir Kaan Çalışkan |
+| 2026-12-06 | Final M3, M5 and M8 sections: components updated to the code, M8 AI module design (section 2.1), `503` error, Flow 3 updated, EVENT without `created_by`, Vite proxy added to the design decisions | Irmak Konak |
