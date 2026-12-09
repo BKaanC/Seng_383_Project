@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AddEventForm from './AddEventForm'
 import AiSummaryCard from './AiSummaryCard'
+import DocumentsPage from './DocumentsPage'
 import MyChildrenPage from './MyChildrenPage'
 import ObservationList from './ObservationList'
 import SpecialistsPage from './SpecialistsPage'
@@ -24,6 +25,9 @@ const ROLES_THAT_SEE_OBSERVATIONS = ['parent', 'specialist']
 
 // FR-M8-01: the parent and specialists ask for the AI summary; the child does not see it.
 const ROLES_THAT_SEE_SUMMARY = ['parent', 'specialist']
+
+// FR-M6-03, FR-M6-05: the parent and specialists see the documents, the child does not.
+const ROLES_THAT_SEE_DOCUMENTS = ['parent', 'specialist']
 
 const ROLE_TITLES = {
   parent: 'Ebeveyn',
@@ -61,6 +65,7 @@ function RoleScreen({ user }) {
       {ROLES_THAT_SEE_SUMMARY.includes(user.role) && week && (
         <AiSummaryCard childId={childId} week={week} />
       )}
+            {ROLES_THAT_SEE_DOCUMENTS.includes(user.role) && <DocumentsPage childId={childId} />}
       {user.role === 'parent' && <SpecialistsPage childId={childId} />}
       {user.role === 'specialist' && <MyChildrenPage />}
     </main>
