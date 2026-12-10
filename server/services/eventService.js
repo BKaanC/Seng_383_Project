@@ -75,7 +75,8 @@ function addDays(date, days) {
 }
 
 const SELECT_EVENT = `SELECT id, child_id AS childId, title, description,
-                             start_time AS startTime, end_time AS endTime
+                             start_time AS startTime, end_time AS endTime,
+                             created_by AS createdBy
                       FROM events`;
 
 // Without a week, returns all of the child's events.
@@ -95,15 +96,16 @@ function listEvents(childId, week) {
     .all(childId, `${week}T00:00:00`, `${addDays(week, 7)}T00:00:00`);
 }
 
-function createEvent(childId, input) {
+// FR-M3-01: the user who adds the event is saved as its creator (FR-M3-06).
+function createEvent(user, childId, input) {
   const event = validateNewEvent(input);
 
   const result = db
     .prepare(
-      `INSERT INTO events (child_id, title, description, start_time, end_time)
-       VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO events (child_id, title, description, start_time, end_time, created_by)
+       VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .run(childId, event.title, event.description, event.startTime, event.endTime);
+    .run(childId, event.title, event.description, event.startTime, event.endTime, user.id);
 
   return db.prepare(`${SELECT_EVENT} WHERE id = ?`).get(result.lastInsertRowid);
 }

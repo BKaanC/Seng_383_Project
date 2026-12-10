@@ -7,6 +7,8 @@ fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
 const db = new Database(dbPath);
 
+// M3: events in the child's weekly schedule. created_by is the user who added
+// the event; only they may edit or delete it (FR-M3-06).
 db.exec(`
   CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -14,9 +16,16 @@ db.exec(`
     title TEXT NOT NULL,
     description TEXT,
     start_time TEXT NOT NULL,
-    end_time TEXT NOT NULL
+    end_time TEXT NOT NULL,
+    created_by INTEGER REFERENCES users(id)
   )
 `);
+// Database files made before created_by existed get the column here, so nobody
+// has to delete server/data/app.db. Their old events stay without a creator.
+const eventColumns = db.prepare('PRAGMA table_info(events)').all();
+if (!eventColumns.some((column) => column.name === 'created_by')) {
+  db.exec('ALTER TABLE events ADD COLUMN created_by INTEGER REFERENCES users(id)');
+}
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -46,8 +46,16 @@ describe('POST /api/children/:childId/events', () => {
       description: 'Bring a towel.',
       startTime: '2026-11-04T17:00:00',
       endTime: '2026-11-04T18:00:00',
+      createdBy: 2,
     });
     expect(typeof res.body.id).toBe('number');
+  });
+
+  it('saves the user who added the event as its creator (FR-M3-06)', async () => {
+    const res = await api.post('/api/children/1/events').send(valid);
+
+    const stored = db.prepare('SELECT created_by FROM events WHERE id = ?').get(res.body.id);
+    expect(stored.created_by).toBe(2);
   });
 
   it('makes the new event visible in the child’s event list', async () => {
