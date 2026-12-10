@@ -3,7 +3,7 @@ const cors = require('cors');
 const db = require('./db');
 const bcrypt = require('bcryptjs');
 const { signToken, requireAuth } = require('./auth');
-const eventsRouter = require('./routes/events');
+const { childEventsRouter, eventsRouter } = require('./routes/events');
 const { childTasksRouter, tasksRouter } = require('./routes/tasks');
 const statsRouter = require('./routes/stats');
 const { childObservationsRouter, observationsRouter } = require('./routes/observations');
@@ -54,7 +54,8 @@ app.get('/api/me', requireAuth, (req, res) => {
   res.json(user);
 });
 
-app.use('/api/children/:childId/events', eventsRouter);
+app.use('/api/children/:childId/events', childEventsRouter);
+app.use('/api/events', eventsRouter);
 app.use('/api/children/:childId/tasks', childTasksRouter);
 app.use('/api/tasks', tasksRouter);
 app.use('/api/children/:childId/stats', statsRouter);
