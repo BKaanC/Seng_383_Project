@@ -36,6 +36,7 @@ const sampleEvents = [
     description: 'Weekly session with the speech therapist.',
     start: `${monday}T10:00:00`,
     end: `${monday}T10:45:00`,
+    createdBy: 3, // Zeynep, the linked specialist
   },
   {
     childId: CHILD_ID,
@@ -43,6 +44,7 @@ const sampleEvents = [
     description: 'Read one chapter of a book together.',
     start: `${tuesday}T16:00:00`,
     end: `${tuesday}T16:30:00`,
+    createdBy: 2, // Ayşe, the parent
   },
 ];
 
@@ -67,7 +69,7 @@ const insertUser = db.prepare(
    VALUES (@id, @name, @email, @passwordHash, @role, @parentId)`
 );
 const insertEvent = db.prepare(
-  'INSERT INTO events (child_id, title, description, start_time, end_time) VALUES (@childId, @title, @description, @start, @end)'
+  'INSERT INTO events (child_id, title, description, start_time, end_time, created_by) VALUES (@childId, @title, @description, @start, @end, @createdBy)'
 );
 
 const insertTask = db.prepare(

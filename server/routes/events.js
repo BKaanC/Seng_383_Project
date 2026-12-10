@@ -27,7 +27,7 @@ router.get('/', requireChildAccess({ allowChild: true }), (req, res) => {
 
 // FR-M3-01, FR-M3-05: add an event for a child (parent or linked specialist).
 router.post('/', requireChildAccess(), (req, res) => {
-  res.status(201).json(createEvent(req.childId, req.body));
+  res.status(201).json(createEvent(req.user, req.childId, req.body));
 });
 
 router.use((err, req, res, next) => {
