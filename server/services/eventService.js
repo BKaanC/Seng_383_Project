@@ -3,6 +3,9 @@ const db = require('../db');
 // Thrown when the input is not valid. The route turns it into a 400 response.
 class ValidationError extends Error {}
 
+// Thrown when the user may not change the event. The route turns it into a 403.
+class ForbiddenError extends Error {}
+
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/; // 2026-11-04
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/; // 17:30
 const TITLE_MAX_LENGTH = 100;
@@ -110,8 +113,36 @@ function createEvent(user, childId, input) {
   return db.prepare(`${SELECT_EVENT} WHERE id = ?`).get(result.lastInsertRowid);
 }
 
+// FR-M3-06: only the user who added the event edits it. The route has already
+// checked that this user can still reach the child (FR-M2-05).
+function checkCreator(user, event) {
+  if (event.createdBy !== user.id) {
+    throw new ForbiddenError('Only the user who added the event can change it');
+  }
+}
+
+function findEvent(eventId) {
+  return db.prepare(`${SELECT_EVENT} WHERE id = ?`).get(eventId);
+}
+
+// FR-M3-06, FR-M3-05: the same checks as adding an event.
+function updateEvent(user, event, input) {
+  checkCreator(user, event);
+  const changes = validateNewEvent(input);
+
+  db.prepare(
+    `UPDATE events SET title = ?, description = ?, start_time = ?, end_time = ?
+     WHERE id = ?`
+  ).run(changes.title, changes.description, changes.startTime, changes.endTime, event.id);
+
+  return findEvent(event.id);
+}
+
 module.exports = {
   listEvents,
   createEvent,
+  findEvent,
+  updateEvent,
   ValidationError,
+  ForbiddenError,
 };
