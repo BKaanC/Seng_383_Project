@@ -177,5 +177,21 @@ Following the course schedule, this section is the progress review for Release v
 
 ## PMP-6. Retrospective
 
-- What worked well in using Jira:
-- What we would do differently:
+Written at the end of Sprint 8 (Week 11), looking back at Sprints 1–8.
+
+**What worked well in using Jira:**
+
+- **Issue keys everywhere.** Every branch, commit and pull request starts with the Jira key (for example `SYN-67-access-check-tasks-stats`), so each task shows its pull requests and commits in Jira's development panel. When we wrote a PMP or checked a teammate's work, we could go from a task to its code in one click.
+- **Sprint goals taken from the course schedule.** Each one-week sprint used the week's deliverable as its goal (Sprint 7: "Release v0.2 (M1–M8), E2E tests for 3 critical flows, SRS and SDD final, PMP-5"). Everyone knew what had to be in `main` by the end of the week, and the sprint review became the next PMP.
+- **Done means merged.** A task moved to Done only after its pull request was reviewed, passed CI and was merged into `main`. The board showed what was really finished, not what was "almost ready", and the PMP status tables could be filled straight from Jira.
+- **One epic per module with one owner.** The epic list matched the module split (M1–M8 plus PMP, SRS and DESIGN), so the progress of each module and each member was visible at a glance.
+- **Members create their own tasks.** From Sprint 4, each member split their module into tasks of half a day to one day and created them in Jira. Work became easier to review in small pull requests, and every member's contribution is visible under their own name.
+
+**What we would do differently:**
+
+- **Start module work at the beginning of the sprint.** M1 slipped from Sprint 3 to Sprint 4, and several pull requests for v0.2 were merged on the evening of the deadline (6 December). Next time we would set an internal deadline two days before the course deadline and keep the last days for review and fixes.
+- **Create all tasks at sprint planning.** At the start of Sprint 7, M6 and M8 had no tasks in Jira, so the risk was only noticed in the middle of the week. Every module planned for a sprint should have at least one task on the first day.
+- **Move tasks as soon as the pull request is merged.** Some merged tasks stayed in "İncelemede" (In Review) for days until someone noticed. A Jira automation rule (pull request merged → Done) would keep the board correct without reminders.
+- **Estimate the tasks.** We did not use story points, so the board always showed "Tahmin: 0/0" and we could not measure velocity. Simple estimates (1, 2 or 3 points) would have helped us see early when a sprint was too full.
+- **Keep every task under an epic.** Five cross-module tasks (test infrastructure, releases and the access check) had no epic. A "Testing and releases" epic would have kept the working agreement for all tasks.
+- **Take the board screenshot before closing the sprint.** Sprint 6 was closed before anyone took a screenshot, and the PMP-5 screenshot needed a separate pull request after the release. A fixed "screenshot, then close" step at the end of each sprint would avoid this.
