@@ -9,7 +9,7 @@ const statsRouter = require('./routes/stats');
 const { childObservationsRouter, observationsRouter } = require('./routes/observations');
 const summaryRouter = require('./routes/summary');
 const linksRouter = require('./routes/links')
-const documentsRouter = require('./routes/documents');const { childDocumentsRouter, documentFilesRouter } = require('./routes/documents');
+const { childDocumentsRouter, documentFilesRouter } = require('./routes/documents');
 
 const app = express();
 app.use(cors());
