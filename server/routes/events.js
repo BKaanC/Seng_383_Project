@@ -6,6 +6,7 @@ const {
   createEvent,
   findEvent,
   updateEvent,
+  deleteEvent,
   ValidationError,
   ForbiddenError,
 } = require('../services/eventService');
@@ -65,6 +66,11 @@ function loadEvent(req, res, next) {
 
 eventsRouter.put('/:eventId', loadEvent, requireChildAccess(), (req, res) => {
   res.json(updateEvent(req.user, req.event, req.body));
+});
+
+eventsRouter.delete('/:eventId', loadEvent, requireChildAccess(), (req, res) => {
+  deleteEvent(req.user, req.event);
+  res.status(204).end();
 });
 
 eventsRouter.use(handleErrors);

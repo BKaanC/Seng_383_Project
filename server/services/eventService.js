@@ -138,11 +138,18 @@ function updateEvent(user, event, input) {
   return findEvent(event.id);
 }
 
+// FR-M3-06: only the user who added the event deletes it.
+function deleteEvent(user, event) {
+  checkCreator(user, event);
+  db.prepare('DELETE FROM events WHERE id = ?').run(event.id);
+}
+
 module.exports = {
   listEvents,
   createEvent,
   findEvent,
   updateEvent,
+  deleteEvent,
   ValidationError,
   ForbiddenError,
 };
