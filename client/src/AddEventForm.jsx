@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { authFetch } from './api'
+import { DESCRIPTION_MAX_LENGTH, TITLE_MAX_LENGTH, checkEvent } from './eventForm'
 import { today } from './utils/week'
 import './AddEventForm.css'
 
@@ -7,21 +8,8 @@ import './AddEventForm.css'
 // FR-M3-05: an event that ends before it starts is rejected. The form checks
 // this first so the message is in Turkish; the server checks it again.
 
-const TITLE_MAX_LENGTH = 100
-const DESCRIPTION_MAX_LENGTH = 500
-
 function emptyForm() {
   return { title: '', date: today(), startTime: '', endTime: '', description: '' }
-}
-
-// Returns a message for the first problem, or '' when the input is fine.
-function check(form) {
-  if (!form.title.trim()) return 'Başlık gerekli.'
-  if (!form.date) return 'Tarih gerekli.'
-  if (!form.startTime || !form.endTime) return 'Başlangıç ve bitiş saati gerekli.'
-  // "HH:MM" strings compare correctly as text.
-  if (form.endTime <= form.startTime) return 'Bitiş saati başlangıç saatinden sonra olmalı.'
-  return ''
 }
 
 function AddEventForm({ childId, onAdded }) {
@@ -37,7 +25,7 @@ function AddEventForm({ childId, onAdded }) {
   async function handleSubmit(event) {
     event.preventDefault()
     setMessage('')
-    const problem = check(form)
+    const problem = checkEvent(form)
     setError(problem)
     if (problem) return
 
