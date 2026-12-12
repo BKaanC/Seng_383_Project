@@ -50,7 +50,12 @@ function RoleScreen({ user }) {
       {ROLES_THAT_ADD_EVENTS.includes(user.role) && (
         <AddEventForm childId={childId} onAdded={() => setReloadKey((key) => key + 1)} />
       )}
-      <WeeklySchedule childId={childId} reloadKey={reloadKey} onWeekChange={setWeek} />
+      <WeeklySchedule
+        childId={childId}
+        userId={user.id}
+        reloadKey={reloadKey}
+        onWeekChange={setWeek}
+      />
       {ROLES_THAT_SEE_STATS.includes(user.role) && week && (
         <WeeklyStats childId={childId} week={week} reloadKey={taskVersion} />
       )}

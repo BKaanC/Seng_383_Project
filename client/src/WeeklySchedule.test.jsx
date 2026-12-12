@@ -203,3 +203,217 @@ describe('WeeklySchedule week buttons (FR-M3-03)', () => {
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('16–22 Kasım 2026')
   })
 })
+
+describe('editing an event (FR-M3-06)', () => {
+  const own = { ...events[0], createdBy: 2 }
+  const other = { ...events[1], createdBy: 3 }
+
+  // GET returns the saved events; PUT saves the change and returns the event.
+  function fakeApi({ putStatus = 200, putBody } = {}) {
+    let saved = [own, other]
+    return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+      if (options.method === 'PUT') {
+        const body = JSON.parse(options.body)
+        const updated = putBody ?? {
+          ...own,
+          title: body.title.trim(),
+          description: body.description || null,
+          startTime: `${body.date}T${body.startTime}:00`,
+          endTime: `${body.date}T${body.endTime}:00`,
+        }
+        if (putStatus === 200) saved = saved.map((e) => (e.id === updated.id ? updated : e))
+        return { ok: putStatus === 200, status: putStatus, json: async () => updated }
+      }
+      return { ok: true, status: 200, json: async () => saved }
+    })
+  }
+
+  function editForm() {
+    return screen.getByRole('form', { name: 'Etkinliği düzenle' })
+  }
+
+  it('shows the edit button only on events the user added', async () => {
+    fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+
+    expect(await screen.findByRole('button', { name: 'Speech therapy session etkinliğini düzenle' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Swimming etkinliğini düzenle' })).toBeNull()
+  })
+
+  it('shows no edit buttons without a user, e.g. to the child', async () => {
+    fakeApi()
+
+    render(<WeeklySchedule childId={1} initialWeek="2026-11-09" />)
+
+    await screen.findByText('Speech therapy session')
+    expect(screen.queryByRole('button', { name: /düzenle/ })).toBeNull()
+  })
+
+  it('opens the form with the current values and saves the change', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Speech therapy session etkinliğini düzenle' }))
+
+    const form = editForm()
+    expect(within(form).getByLabelText('Başlık').value).toBe('Speech therapy session')
+    expect(within(form).getByLabelText('Tarih').value).toBe('2026-11-09')
+    expect(within(form).getByLabelText('Başlangıç').value).toBe('10:00')
+    expect(within(form).getByLabelText('Bitiş').value).toBe('10:45')
+    expect(within(form).getByLabelText('Açıklama (isteğe bağlı)').value).toBe('Weekly session.')
+
+    fireEvent.change(within(form).getByLabelText('Başlık'), { target: { value: 'Speech therapy' } })
+    fireEvent.change(within(form).getByLabelText('Tarih'), { target: { value: '2026-11-10' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Kaydet' }))
+
+    const tuesday = await screen.findByRole('region', { name: 'Salı, 10 Kasım' })
+    expect(await within(tuesday).findByText('Speech therapy')).toBeTruthy()
+    expect(screen.queryByRole('form', { name: 'Etkinliği düzenle' })).toBeNull()
+    const monday = screen.getByRole('region', { name: 'Pazartesi, 9 Kasım' })
+    expect(within(monday).getByText('Etkinlik yok')).toBeTruthy()
+
+    const put = fetchMock.mock.calls.find(([, options]) => options?.method === 'PUT')
+    expect(put[0]).toBe('/api/events/1')
+    expect(JSON.parse(put[1].body)).toEqual({
+      title: 'Speech therapy',
+      date: '2026-11-10',
+      startTime: '10:00',
+      endTime: '10:45',
+      description: 'Weekly session.',
+    })
+  })
+
+  it('closes the form without saving when the user cancels', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Speech therapy session etkinliğini düzenle' }))
+    fireEvent.change(within(editForm()).getByLabelText('Başlık'), { target: { value: 'Changed' } })
+    fireEvent.click(within(editForm()).getByRole('button', { name: 'Vazgeç' }))
+
+    expect(screen.queryByRole('form', { name: 'Etkinliği düzenle' })).toBeNull()
+    expect(screen.getByText('Speech therapy session')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false)
+  })
+
+  it('checks the times before sending (FR-M3-05)', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Speech therapy session etkinliğini düzenle' }))
+    fireEvent.change(within(editForm()).getByLabelText('Bitiş'), { target: { value: '09:00' } })
+    fireEvent.click(within(editForm()).getByRole('button', { name: 'Kaydet' }))
+
+    expect(within(editForm()).getByRole('alert').textContent).toBe(
+      'Bitiş saati başlangıç saatinden sonra olmalı.'
+    )
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'PUT')).toBe(false)
+  })
+
+  it('keeps the form open and shows the error from the server', async () => {
+    fakeApi({ putStatus: 403, putBody: { error: 'Only the user who added the event can change it' } })
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Speech therapy session etkinliğini düzenle' }))
+    fireEvent.change(within(editForm()).getByLabelText('Başlık'), { target: { value: 'Changed' } })
+    fireEvent.click(within(editForm()).getByRole('button', { name: 'Kaydet' }))
+
+    expect((await within(editForm()).findByRole('alert')).textContent).toBe(
+      'Only the user who added the event can change it'
+    )
+    expect(within(editForm()).getByLabelText('Başlık').value).toBe('Changed')
+    expect(within(editForm()).getByRole('button', { name: 'Kaydet' }).disabled).toBe(false)
+  })
+})
+
+describe('deleting an event (FR-M3-06)', () => {
+  const own = { ...events[0], createdBy: 2 }
+  const other = { ...events[1], createdBy: 3 }
+
+  // GET returns the events; DELETE answers with the given status.
+  function fakeApi({ deleteStatus = 204, deleteBody = {} } = {}) {
+    return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+      if (options.method === 'DELETE') {
+        return { ok: deleteStatus === 204, status: deleteStatus, json: async () => deleteBody }
+      }
+      return { ok: true, status: 200, json: async () => [own, other] }
+    })
+  }
+
+  const deleteButton = () => screen.findByRole('button', { name: 'Speech therapy session etkinliğini sil' })
+
+  it('shows the delete button only on events the user added', async () => {
+    fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+
+    expect(await deleteButton()).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Swimming etkinliğini sil' })).toBeNull()
+  })
+
+  it('asks for confirmation before deleting', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+
+    const confirm = screen.getByRole('group', { name: 'Silme onayı' })
+    expect(within(confirm).getByText('Bu etkinlik silinsin mi?')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
+  })
+
+  it('deletes the event after "Evet, sil" and removes it from the day', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, sil' }))
+
+    const monday = screen.getByRole('region', { name: 'Pazartesi, 9 Kasım' })
+    expect(await within(monday).findByText('Etkinlik yok')).toBeTruthy()
+    expect(screen.getByText('Swimming')).toBeTruthy()
+    const call = fetchMock.mock.calls.find(([, options]) => options?.method === 'DELETE')
+    expect(call[0]).toBe('/api/events/1')
+  })
+
+  it('keeps the event when the user cancels', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }))
+
+    expect(screen.queryByRole('group', { name: 'Silme onayı' })).toBeNull()
+    expect(screen.getByText('Speech therapy session')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
+  })
+
+  it('keeps the event and shows the error when the server refuses', async () => {
+    fakeApi({ deleteStatus: 403, deleteBody: { error: 'No access to this child' } })
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, sil' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('No access to this child')
+    expect(screen.getByText('Speech therapy session')).toBeTruthy()
+    expect(await deleteButton()).toBeTruthy()
+  })
+
+  it('shows a message when the server cannot be reached', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+      if (options.method === 'DELETE') throw new TypeError('fetch failed')
+      return { ok: true, status: 200, json: async () => [own] }
+    })
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, sil' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Sunucuya ulaşılamadı. Sunucunun çalıştığından emin olun.'
+    )
+  })
+})
+

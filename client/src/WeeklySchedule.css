@@ -53,3 +53,30 @@
   color: #57606a;
   font-variant-numeric: tabular-nums;
 }
+
+.event-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.edit-event-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.edit-event-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  flex: 1;
+}
+
+.edit-event-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
