@@ -8,7 +8,7 @@ import './WeeklySchedule.css'
 // FR-M3-03: buttons move to the previous and the next week.
 // When reloadKey changes (e.g. after an event is added), the week is loaded again.
 // startTime and endTime come from the API as '2026-11-09T17:00:00'.
-// FR-M3-06: the user who added an event (createdBy === userId) can edit it.
+// FR-M3-06: the user who added an event (createdBy === userId) can edit or delete it.
 
 function timeOf(dateTime) {
   return dateTime.slice(11, 16)
@@ -25,6 +25,10 @@ function WeeklySchedule({ childId, userId, initialWeek, reloadKey = 0, onWeekCha
   // week is never shown as the current one.
   const [result, setResult] = useState(null)
   const [editingId, setEditingId] = useState(null)
+  // The event whose delete is waiting for "Evet, sil", and an error for one event.
+  const [confirmingId, setConfirmingId] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [eventError, setEventError] = useState(null)
   // Raised after an edit, so the week is loaded again: an event moved to
   // another day or week shows up in the right place.
   const [version, setVersion] = useState(0)
@@ -55,6 +59,42 @@ function WeeklySchedule({ childId, userId, initialWeek, reloadKey = 0, onWeekCha
   function handleSaved() {
     setEditingId(null)
     setVersion((v) => v + 1)
+  }
+
+  function startEdit(event) {
+    setConfirmingId(null)
+    setEventError(null)
+    setEditingId(event.id)
+  }
+
+  function askDelete(event) {
+    setEventError(null)
+    setConfirmingId(event.id)
+  }
+
+  async function handleDelete(event) {
+    setDeleting(true)
+    try {
+      let res
+      try {
+        res = await authFetch(`/api/events/${event.id}`, { method: 'DELETE' })
+      } catch {
+        throw new Error('Sunucuya ulaşılamadı. Sunucunun çalıştığından emin olun.')
+      }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || `Etkinlik silinemedi (HTTP ${res.status})`)
+      }
+      setResult((current) => ({
+        ...current,
+        events: current.events.filter((e) => e.id !== event.id),
+      }))
+    } catch (err) {
+      setEventError({ id: event.id, message: err.message })
+    } finally {
+      setConfirmingId(null)
+      setDeleting(false)
+    }
   }
 
   return (
@@ -100,14 +140,45 @@ function WeeklySchedule({ childId, userId, initialWeek, reloadKey = 0, onWeekCha
                           </span>
                           <strong>{event.title}</strong>
                           {event.description && <p>{event.description}</p>}
-                          {isOwn(event) && (
+                          {eventError?.id === event.id && (
+                            <p role="alert" className="error">
+                              {eventError.message}
+                            </p>
+                          )}
+                          {isOwn(event) && confirmingId === event.id && (
+                            <div className="event-buttons" role="group" aria-label="Silme onayı">
+                              <span>Bu etkinlik silinsin mi?</span>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(event)}
+                                disabled={deleting}
+                              >
+                                Evet, sil
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingId(null)}
+                                disabled={deleting}
+                              >
+                                Vazgeç
+                              </button>
+                            </div>
+                          )}
+                          {isOwn(event) && confirmingId !== event.id && (
                             <div className="event-buttons">
                               <button
                                 type="button"
                                 aria-label={`${event.title} etkinliğini düzenle`}
-                                onClick={() => setEditingId(event.id)}
+                                onClick={() => startEdit(event)}
                               >
                                 Düzenle
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`${event.title} etkinliğini sil`}
+                                onClick={() => askDelete(event)}
+                              >
+                                Sil
                               </button>
                             </div>
                           )}

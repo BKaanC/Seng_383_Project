@@ -326,3 +326,94 @@ describe('editing an event (FR-M3-06)', () => {
     expect(within(editForm()).getByRole('button', { name: 'Kaydet' }).disabled).toBe(false)
   })
 })
+
+describe('deleting an event (FR-M3-06)', () => {
+  const own = { ...events[0], createdBy: 2 }
+  const other = { ...events[1], createdBy: 3 }
+
+  // GET returns the events; DELETE answers with the given status.
+  function fakeApi({ deleteStatus = 204, deleteBody = {} } = {}) {
+    return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+      if (options.method === 'DELETE') {
+        return { ok: deleteStatus === 204, status: deleteStatus, json: async () => deleteBody }
+      }
+      return { ok: true, status: 200, json: async () => [own, other] }
+    })
+  }
+
+  const deleteButton = () => screen.findByRole('button', { name: 'Speech therapy session etkinliğini sil' })
+
+  it('shows the delete button only on events the user added', async () => {
+    fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+
+    expect(await deleteButton()).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Swimming etkinliğini sil' })).toBeNull()
+  })
+
+  it('asks for confirmation before deleting', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+
+    const confirm = screen.getByRole('group', { name: 'Silme onayı' })
+    expect(within(confirm).getByText('Bu etkinlik silinsin mi?')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
+  })
+
+  it('deletes the event after "Evet, sil" and removes it from the day', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, sil' }))
+
+    const monday = screen.getByRole('region', { name: 'Pazartesi, 9 Kasım' })
+    expect(await within(monday).findByText('Etkinlik yok')).toBeTruthy()
+    expect(screen.getByText('Swimming')).toBeTruthy()
+    const call = fetchMock.mock.calls.find(([, options]) => options?.method === 'DELETE')
+    expect(call[0]).toBe('/api/events/1')
+  })
+
+  it('keeps the event when the user cancels', async () => {
+    const fetchMock = fakeApi()
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Vazgeç' }))
+
+    expect(screen.queryByRole('group', { name: 'Silme onayı' })).toBeNull()
+    expect(screen.getByText('Speech therapy session')).toBeTruthy()
+    expect(fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
+  })
+
+  it('keeps the event and shows the error when the server refuses', async () => {
+    fakeApi({ deleteStatus: 403, deleteBody: { error: 'No access to this child' } })
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, sil' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe('No access to this child')
+    expect(screen.getByText('Speech therapy session')).toBeTruthy()
+    expect(await deleteButton()).toBeTruthy()
+  })
+
+  it('shows a message when the server cannot be reached', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+      if (options.method === 'DELETE') throw new TypeError('fetch failed')
+      return { ok: true, status: 200, json: async () => [own] }
+    })
+
+    render(<WeeklySchedule childId={1} userId={2} initialWeek="2026-11-09" />)
+    fireEvent.click(await deleteButton())
+    fireEvent.click(screen.getByRole('button', { name: 'Evet, sil' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Sunucuya ulaşılamadı. Sunucunun çalıştığından emin olun.'
+    )
+  })
+})
+
