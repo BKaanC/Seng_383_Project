@@ -6,6 +6,9 @@ const parent = { id: 2, name: 'Ayşe Demir', role: 'parent' }
 const specialist = { id: 3, name: 'Zeynep Kaya', role: 'specialist' }
 const child = { id: 1, name: 'Ali Demir', role: 'child' }
 
+const ALI = { id: 1, name: 'Ali Demir' }
+const ELIF = { id: 4, name: 'Elif Demir' }
+
 const swimming = {
   id: 7,
   childId: 1,
@@ -15,10 +18,14 @@ const swimming = {
   endTime: '2026-11-20T18:00:00',
 }
 
-// A small fake API: GET returns the saved events, POST saves one.
-function fakeApi() {
+// A small fake API: /api/children returns the given children,
+// other GETs return the saved events, POST saves one.
+function fakeApi(children = [ALI]) {
   const saved = []
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options = {}) => {
+    if (url === '/api/children') {
+      return { ok: true, status: 200, json: async () => children }
+    }
     if (options.method === 'POST') {
       saved.push(swimming)
       return { ok: true, status: 201, json: async () => swimming }
@@ -26,6 +33,8 @@ function fakeApi() {
     return { ok: true, status: 200, json: async () => [...saved] }
   })
 }
+
+const requestedUrls = () => globalThis.fetch.mock.calls.map(([url]) => url)
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -42,12 +51,12 @@ describe('RoleScreen', () => {
   it.each([
     ['a parent', parent],
     ['a specialist', specialist],
-  ])('shows the add event form and the schedule of the demo child to %s (FR-M3-01)', async (_name, user) => {
+  ])('shows the add event form and the schedule of the first child to %s (FR-M3-01)', async (_name, user) => {
     fakeApi()
 
     render(<RoleScreen user={user} />)
 
-    expect(screen.getByRole('form', { name: 'Etkinlik ekle' })).toBeTruthy()
+    expect(await screen.findByRole('form', { name: 'Etkinlik ekle' })).toBeTruthy()
     await screen.findByText('Pazartesi, 16 Kasım')
     expect(globalThis.fetch).toHaveBeenCalledWith(
       '/api/children/1/events?week=2026-11-16',
@@ -71,7 +80,7 @@ describe('RoleScreen', () => {
   it.each([
     ['a parent', parent],
     ['a specialist', specialist],
-  ])('shows the observations of the demo child to %s (FR-M5-03)', async (_name, user) => {
+  ])('shows the observations of the first child to %s (FR-M5-03)', async (_name, user) => {
     fakeApi()
 
     render(<RoleScreen user={user} />)
@@ -87,8 +96,7 @@ describe('RoleScreen', () => {
 
     await screen.findByText('Pazartesi, 16 Kasım')
     expect(screen.queryByRole('heading', { name: 'Gözlemler' })).toBeNull()
-    const urls = globalThis.fetch.mock.calls.map(([url]) => url)
-    expect(urls.some((url) => url.includes('/observations'))).toBe(false)
+    expect(requestedUrls().some((url) => url.includes('/observations'))).toBe(false)
   })
 
   it.each([
@@ -126,5 +134,41 @@ describe('RoleScreen', () => {
 
     expect(await within(friday).findByText('Yüzme')).toBeTruthy()
     expect(within(friday).getByText('17:00–18:00')).toBeTruthy()
+  })
+
+  it('lets the parent choose another child and loads that child (FR-M2)', async () => {
+    fakeApi([ALI, ELIF])
+
+    render(<RoleScreen user={parent} />)
+    await screen.findByText('Pazartesi, 16 Kasım')
+    expect(requestedUrls()).toContain('/api/children/1/events?week=2026-11-16')
+
+    fireEvent.change(screen.getByLabelText('Çocuk'), { target: { value: '4' } })
+
+    await screen.findByText('Pazartesi, 16 Kasım')
+    expect(screen.getByLabelText('Çocuk').value).toBe('4')
+    await vi.waitFor(() =>
+      expect(requestedUrls()).toContain('/api/children/4/events?week=2026-11-16')
+    )
+  })
+
+  it('shows a message and no child screens when there is no child', async () => {
+    fakeApi([])
+
+    render(<RoleScreen user={parent} />)
+
+    expect(await screen.findByText('Henüz kayıtlı bir çocuk yok.')).toBeTruthy()
+    expect(screen.queryByRole('form', { name: 'Etkinlik ekle' })).toBeNull()
+    expect(requestedUrls().some((url) => url.includes('/events'))).toBe(false)
+  })
+
+  it('does not ask for the child list when the user is a child', async () => {
+    fakeApi()
+
+    render(<RoleScreen user={child} />)
+
+    await screen.findByText('Pazartesi, 16 Kasım')
+    expect(requestedUrls()).not.toContain('/api/children')
+    expect(screen.queryByLabelText('Çocuk')).toBeNull()
   })
 })
