@@ -59,6 +59,7 @@ documentFilesRouter.use(requireAuth);
 documentFilesRouter.get('/:documentId/file', loadDocument, requireChildAccess(), (req, res) => {
   const { fileName, mimeType } = req.document;
   res.sendFile(filePathOf(req.document), {
+      dotfiles: 'allow',
     headers: {
       'Content-Type': mimeType,
       'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`,

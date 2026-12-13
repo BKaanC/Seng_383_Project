@@ -2,7 +2,7 @@ process.env.DB_PATH = ':memory:';
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'syn-docs-get-'));
+process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), '.syn-docs-get-'));
 
 const request = require('supertest');
 const app = require('../app');
