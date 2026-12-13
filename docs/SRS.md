@@ -197,3 +197,4 @@ flowchart LR
 | 2026-11-03 | Reviewed M1, M2, M6 requirements; added FR-M2-07, FR-M2-08 | Aleyna Tanrıverdi |
 | 2026-12-05 | Final version: added FR-M4-07 (form messages), FR-M7-04 now says the child does not see the statistics, critical flows linked to their end-to-end tests | Bekir Kaan Çalışkan |
 | 2026-12-06 | Final review of M3, M5, M8: removed the duplicate FR-M8-02 (it conflicted with FR-M8-01, where the summary is made on request); moved FR-M3-07 (Vite proxy) to the SDD as a design detail; added FR-M5-06 and FR-M8-08 | Irmak Konak |
+| 2026-12-13 | FR-M3-06 (edit or delete own event) is implemented: only the user who added an event can change or delete it, while they still have access to the child | Irmak Konak |

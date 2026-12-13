@@ -51,7 +51,7 @@ flowchart LR
 |---|---|---|---|
 | M1 – Login and roles | Aleyna Tanrıverdi | `auth.js` (`signToken`, `requireAuth`, later `requireRole`), `POST /api/login` and `GET /api/me` in `app.js`, `LoginForm`, `Root`, `RoleScreen`, `api.js` (`login`, `authFetch`, session in `sessionStorage`) | FR-M1-01 … FR-M1-06 |
 | M2 – Linking specialists | Aleyna Tanrıverdi | `routes/links.js`, `services/linkService.js`, `middleware/childAccess.js` (`requireChildAccess`), `SpecialistsPage`, `MyChildrenPage` | FR-M2-01 … FR-M2-06 |
-| M3 – Weekly schedule | Irmak Konak | `routes/events.js` (`requireChildAccess`; the child may read), `services/eventService.js` (`listEvents`, `createEvent`), `WeeklySchedule`, `AddEventForm`, `utils/week.js` (Monday of a week, local dates) | FR-M3-01 … FR-M3-05 (FR-M3-06 is planned) |
+| M3 – Weekly schedule | Irmak Konak | `routes/events.js` (child events with `requireChildAccess`, the child may read; `PUT` and `DELETE /api/events/:eventId`), `services/eventService.js` (`listEvents`, `createEvent`, `updateEvent`, `deleteEvent`; only the creator changes an event), `WeeklySchedule` (edit and delete buttons on the user's own events, delete asks for confirmation), `AddEventForm`, `EditEventForm`, `eventForm.js` (checks shared by both forms), `utils/week.js` (Monday of a week, local dates) | FR-M3-01 … FR-M3-06 |
 | M4 – Tasks | Bekir Kaan Çalışkan | `routes/tasks.js` (`childTasksRouter`, `tasksRouter`), `services/taskService.js` (`validateNewTask`, `listTasks`, `createTask`, `completeTask`), `TaskList` (child: "Tamamladım" button; parent and specialist: status), `AssignTaskForm`, `taskAreas.js` (Turkish area labels) | FR-M4-01 … FR-M4-07 |
 | M5 – Specialist entries | Irmak Konak | `routes/observations.js` (child observations and `PUT /api/observations/:id`), `services/observationService.js` (`createObservation`, `listObservations`, `updateObservation`), `ObservationList`, `ObservationForm` (shared by add and edit) | FR-M5-01 … FR-M5-06 |
 | M6 – Documents | Aleyna Tanrıverdi | `routes/documents.js` (multer upload), `services/documentService.js`, `DocumentsPage` | FR-M6-01 … FR-M6-05 |
@@ -88,6 +88,7 @@ erDiagram
     USER ||--o{ TASK : "child has"
     USER ||--o{ OBSERVATION : "child has"
     USER ||--o{ DOCUMENT : "child has"
+    USER ||--o{ EVENT : creates
     USER ||--o{ TASK : assigns
     USER ||--o{ OBSERVATION : writes
     USER ||--o{ DOCUMENT : uploads
@@ -110,6 +111,7 @@ erDiagram
     EVENT {
         int id PK
         int child_id FK
+        int created_by FK "null for events made before FR-M3-06"
         string title
         string description
         datetime start_time
@@ -148,7 +150,7 @@ erDiagram
     }
 ```
 
-Children are user accounts with the role `child`, because every child also logs in. A child's `parent_id` points to the parent's user id, and every `child_id` in the other tables is the child's `users.id`. An unlink deletes the `SPECIALIST_LINK` row; records the specialist created stay in the database but the specialist can no longer reach them. Events do not store who created them yet; a `created_by` column will be added with FR-M3-06 (edit or delete own event).
+Children are user accounts with the role `child`, because every child also logs in. A child's `parent_id` points to the parent's user id, and every `child_id` in the other tables is the child's `users.id`. An unlink deletes the `SPECIALIST_LINK` row; records the specialist created stay in the database but the specialist can no longer reach them. `EVENT.created_by` is the user who added the event; only this user may edit or delete it (FR-M3-06). A database file made before this column existed gets it when the server starts, and its old events have no creator, so nobody can change them.
 
 ---
 
@@ -166,7 +168,9 @@ All endpoints are under `/api`, use JSON, and require `Authorization: Bearer <JW
 | POST | `/api/children/:childId/specialists` | Link a specialist by email and type (parent) | M2 |
 | DELETE | `/api/children/:childId/specialists/:specialistId` | Unlink a specialist (parent) | M2 |
 | GET | `/api/children/:childId/events?week=YYYY-MM-DD` | Events of the week starting on the given Monday; all events without `week` (child access, incl. child) | M3 |
-| POST | `/api/children/:childId/events` | Add an event (parent, linked specialist) | M3 |
+| POST | `/api/children/:childId/events` | Add an event; the user is saved as its creator (parent, linked specialist) | M3 |
+| PUT | `/api/events/:eventId` | Edit an event: title, date, times, description (its creator, while they still have access to the child) | M3 |
+| DELETE | `/api/events/:eventId` | Delete an event, `204` (its creator, while they still have access to the child) | M3 |
 | GET | `/api/children/:childId/tasks?week=YYYY-MM-DD` | Tasks due in the week; all tasks without `week` (child access, incl. child) | M4 |
 | POST | `/api/children/:childId/tasks` | Assign a task (parent, linked specialist) | M4 |
 | PATCH | `/api/tasks/:taskId` | Mark a task done (the child it belongs to) | M4 |
@@ -317,3 +321,4 @@ The screens follow the example screens in Appendix A of the assignment; the inte
 | 2026-11-14 | Children stored in the `users` table (role `child`, `parent_id`) instead of a separate CHILD table; login paths changed to `/api/login` and `/api/me`; M1 components updated to the code | Bekir Kaan Çalışkan |
 | 2026-12-05 | Final version: M4 and M7 components and API rows updated to the code, `requireChildAccess` use described, new Testing section (unit, frontend, end-to-end, CI, coverage), screenshots for M4 and M7 | Bekir Kaan Çalışkan |
 | 2026-12-06 | Final M3, M5 and M8 sections: components updated to the code, M8 AI module design (section 2.1), `503` error, Flow 3 updated, EVENT without `created_by`, Vite proxy added to the design decisions | Irmak Konak |
+| 2026-12-13 | FR-M3-06: `created_by` in EVENT, `PUT` and `DELETE /api/events/:eventId`, M3 components updated | Irmak Konak |
