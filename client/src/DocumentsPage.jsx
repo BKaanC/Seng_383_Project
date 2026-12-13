@@ -106,8 +106,11 @@ function DocumentsPage({ childId }) {
       const url = URL.createObjectURL(await res.blob())
       const link = document.createElement('a')
       link.href = url
-      link.download = item.fileName
+            link.download = item.fileName
+      // The link must be in the page, otherwise some browsers ignore the click.
+      document.body.appendChild(link)
       link.click()
+      link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
       setListError('Sunucuya ulaşılamadı.')

@@ -9,6 +9,9 @@ const dbPath = path.join(dataDir, 'e2e.db');
 fs.rmSync(dbPath, { force: true });
 
 process.env.DB_PATH = dbPath;
+const uploadDir = path.join(dataDir, 'uploads');
+fs.rmSync(uploadDir, { recursive: true, force: true });
+process.env.UPLOAD_DIR = uploadDir;
 process.env.PORT = process.env.PORT || '3001';
 // The end-to-end tests never call the real AI service (FR-M8-06).
 process.env.AI_MODE = 'mock';
