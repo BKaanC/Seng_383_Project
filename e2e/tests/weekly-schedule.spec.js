@@ -22,8 +22,14 @@ function schedule(page) {
   return page.getByRole('region').filter({ has: page.getByRole('button', { name: 'Sonraki hafta →' }) });
 }
 
+// The tests share one database, and an event added by an earlier run (or a retry) stays,
+// so every run uses its own event titles.
+function uniqueTitle(name) {
+  return `${name} ${Date.now()}`;
+}
+
 test('a parent adds an event, moves between weeks and the child sees it without edit buttons', async ({ page }) => {
-  const title = 'Swimming lesson';
+  const title = uniqueTitle('Swimming lesson');
 
   // The parent adds an event for today; the form starts with today's date (FR-M3-01).
   await logIn(page, 'ayse@test.com');
@@ -56,4 +62,51 @@ test('a parent adds an event, moves between weeks and the child sees it without 
   await expect(page.getByRole('form', { name: 'Etkinlik ekle' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: `${title} etkinliğini düzenle` })).toHaveCount(0);
   await expect(page.getByRole('button', { name: `${title} etkinliğini sil` })).toHaveCount(0);
+});
+
+test('a parent edits their own event and deletes it after confirming (FR-M3-06)', async ({ page }) => {
+  const title = uniqueTitle('Music class');
+  const newTitle = `${title} with grandma`;
+
+  await logIn(page, 'ayse@test.com');
+  await expect(page.getByRole('heading', { name: 'Ebeveyn ekranı' })).toBeVisible();
+  const form = page.getByRole('form', { name: 'Etkinlik ekle' });
+  await form.getByLabel('Başlık').fill(title);
+  await form.getByLabel('Başlangıç').fill('10:00');
+  await form.getByLabel('Bitiş').fill('11:00');
+  await form.getByRole('button', { name: 'Ekle' }).click();
+  await expect(schedule(page).getByText(title, { exact: true })).toBeVisible();
+
+  // The parent changes the title and the end time of their own event.
+  await page.getByRole('button', { name: `${title} etkinliğini düzenle` }).click();
+  const editForm = page.getByRole('form', { name: 'Etkinliği düzenle' });
+  await editForm.getByLabel('Başlık').fill(newTitle);
+  await editForm.getByLabel('Bitiş').fill('11:30');
+  await editForm.getByRole('button', { name: 'Kaydet' }).click();
+  await expect(editForm).toHaveCount(0);
+  await expect(schedule(page).getByText(newTitle, { exact: true })).toBeVisible();
+  await expect(schedule(page).getByText('10:00–11:30')).toBeVisible();
+
+  // Deleting asks first; cancelling keeps the event.
+  await page.getByRole('button', { name: `${newTitle} etkinliğini sil` }).click();
+  const confirm = page.getByRole('group', { name: 'Silme onayı' });
+  await expect(confirm.getByText('Bu etkinlik silinsin mi?')).toBeVisible();
+  await confirm.getByRole('button', { name: 'Vazgeç' }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(schedule(page).getByText(newTitle, { exact: true })).toBeVisible();
+
+  // Confirming deletes it, and it stays deleted after the page is loaded again.
+  await page.getByRole('button', { name: `${newTitle} etkinliğini sil` }).click();
+  await confirm.getByRole('button', { name: 'Evet, sil' }).click();
+  await expect(schedule(page).getByText(newTitle, { exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(schedule(page).getByText('Reading time')).toBeVisible();
+  await expect(schedule(page).getByText(newTitle, { exact: true })).toHaveCount(0);
+
+  // Only the user who added an event gets the buttons: Ayşe added "Reading time",
+  // Zeynep added "Speech therapy session".
+  await expect(page.getByRole('button', { name: 'Reading time etkinliğini düzenle' })).toBeVisible();
+  await expect(schedule(page).getByText('Speech therapy session')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Speech therapy session etkinliğini düzenle' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Speech therapy session etkinliğini sil' })).toHaveCount(0);
 });
