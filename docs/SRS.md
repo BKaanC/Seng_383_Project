@@ -2,7 +2,7 @@
 
 **Team name:** Synergy  
 **Version:** ☐ First version (Week 6) ☑ Final (Week 10)  
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-20
 
 ---
 
@@ -34,7 +34,7 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M1-01 | The system shall let a registered user log in with an email and a password. | Must |
 | FR-M1-02 | The system shall reject a login with an unknown email or a wrong password and show an error message without saying which of the two was wrong. | Must |
 | FR-M1-03 | The system shall take the user's role (parent, specialist or child) from the account; the user shall not choose a role at login. | Must |
-| FR-M1-04 | The system shall issue a signed JWT after a successful login and require a valid token for every API request except login. | Must |
+| FR-M1-04 | The system shall issue a signed JWT after a successful login and require a valid token for every API request except login and the health check. | Must |
 | FR-M1-05 | The system shall show each role only its own screens and redirect a user who opens another role's screen. | Must |
 | FR-M1-06 | The system shall let the user log out, after which protected screens are no longer accessible. | Must |
 
@@ -50,6 +50,7 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M2-06 | The system shall show a specialist the list of children they are linked to. | Must |
 | FR-M2-07 | The system shall reject linking a specialist who is already linked to the child. | Must |
 | FR-M2-08 | The system shall allow a parent to link, unlink and view data only for their own child. | Must |
+| FR-M2-09 | The system shall let a parent or a specialist choose, from the children they may access, the child whose data is shown; a child sees only their own data. | Should |
 
 ### M3 – Weekly schedule
 
@@ -198,3 +199,4 @@ flowchart LR
 | 2026-12-05 | Final version: added FR-M4-07 (form messages), FR-M7-04 now says the child does not see the statistics, critical flows linked to their end-to-end tests | Bekir Kaan Çalışkan |
 | 2026-12-06 | Final review of M3, M5, M8: removed the duplicate FR-M8-02 (it conflicted with FR-M8-01, where the summary is made on request); moved FR-M3-07 (Vite proxy) to the SDD as a design detail; added FR-M5-06 and FR-M8-08 | Irmak Konak |
 | 2026-12-13 | FR-M3-06 (edit or delete own event) is implemented: only the user who added an event can change or delete it, while they still have access to the child | Irmak Konak |
+| 2026-12-20 | Final review of M1, M2 and M6 against the code: FR-M1-04 also names the health check; added FR-M2-09 (choosing the child) | Aleyna Tanrıverdi |

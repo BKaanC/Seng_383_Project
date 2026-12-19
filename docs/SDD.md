@@ -2,7 +2,7 @@
 
 **Team name:** Synergy  
 **Version:** ☐ First version (Week 6) ☑ Final (Week 10)  
-**Last updated:** 2026-12-05
+**Last updated:** 2026-12-20
 
 ---
 
@@ -49,12 +49,12 @@ flowchart LR
 
 | Module | Owner | Main components | Implements requirements |
 |---|---|---|---|
-| M1 – Login and roles | Aleyna Tanrıverdi | `auth.js` (`signToken`, `requireAuth`, later `requireRole`), `POST /api/login` and `GET /api/me` in `app.js`, `LoginForm`, `Root`, `RoleScreen`, `api.js` (`login`, `authFetch`, session in `sessionStorage`) | FR-M1-01 … FR-M1-06 |
-| M2 – Linking specialists | Aleyna Tanrıverdi | `routes/links.js`, `services/linkService.js`, `middleware/childAccess.js` (`requireChildAccess`), `SpecialistsPage`, `MyChildrenPage` | FR-M2-01 … FR-M2-06 |
+| M1 – Login and roles | Aleyna Tanrıverdi | `auth.js` (`signToken`, `requireAuth`), `POST /api/login` and `GET /api/me` in `app.js`, `LoginForm`, `Root` (`ProtectedScreen`, logout), `RoleScreen`, `api.js` (`login`, `authFetch`, session in `sessionStorage`); see section 2.2 | FR-M1-01 … FR-M1-06 |
+| M2 – Linking specialists | Aleyna Tanrıverdi | `routes/links.js`, `services/linkService.js` (`linkSpecialist`, `listSpecialists`, `unlinkSpecialist`, `listChildren`, `assertParentOfChild`), `middleware/childAccess.js` (`requireChildAccess`), `SpecialistsPage` (link form, list, unlink with confirmation), `MyChildrenPage`, child selection in `RoleScreen` (`ChildWorkspace`); see section 2.2 | FR-M2-01 … FR-M2-09 |
 | M3 – Weekly schedule | Irmak Konak | `routes/events.js` (child events with `requireChildAccess`, the child may read; `PUT` and `DELETE /api/events/:eventId`), `services/eventService.js` (`listEvents`, `createEvent`, `updateEvent`, `deleteEvent`; only the creator changes an event), `WeeklySchedule` (edit and delete buttons on the user's own events, delete asks for confirmation), `AddEventForm`, `EditEventForm`, `eventForm.js` (checks shared by both forms), `utils/week.js` (Monday of a week, local dates) | FR-M3-01 … FR-M3-06 |
 | M4 – Tasks | Bekir Kaan Çalışkan | `routes/tasks.js` (`childTasksRouter`, `tasksRouter`), `services/taskService.js` (`validateNewTask`, `listTasks`, `createTask`, `completeTask`), `TaskList` (child: "Tamamladım" button; parent and specialist: status), `AssignTaskForm`, `taskAreas.js` (Turkish area labels) | FR-M4-01 … FR-M4-07 |
 | M5 – Specialist entries | Irmak Konak | `routes/observations.js` (child observations and `PUT /api/observations/:id`), `services/observationService.js` (`createObservation`, `listObservations`, `updateObservation`), `ObservationList`, `ObservationForm` (shared by add and edit) | FR-M5-01 … FR-M5-06 |
-| M6 – Documents | Aleyna Tanrıverdi | `routes/documents.js` (multer upload), `services/documentService.js`, `DocumentsPage` | FR-M6-01 … FR-M6-05 |
+| M6 – Documents | Aleyna Tanrıverdi | `routes/documents.js` (`childDocumentsRouter`: list and multer upload; `documentFilesRouter`: download), `services/documentService.js` (`saveDocument`, `listDocuments`, `findDocument`, `filePathOf`), `DocumentsPage`, `documentFormat.js` (type labels, size and date format); see section 2.3 | FR-M6-01 … FR-M6-05 |
 | M7 – Weekly statistics | Bekir Kaan Çalışkan | `services/statsService.js` (`completionRate`, `weeklyStats`), `routes/stats.js`, `WeeklyStats` component (follows the week shown in `WeeklySchedule` and reloads when a task changes) | FR-M7-01 … FR-M7-04 |
 | M8 – Role-based AI summary | Irmak Konak | `ai/index.js` (`generateSummary`, provider switch), `ai/geminiClient.js`, `ai/mockClient.js`, `ai/errors.js` (`AiUnavailableError`), `ai/prompts.js` (parent / specialist prompts), `services/summaryService.js`, `routes/summary.js`, `AiSummaryCard` | FR-M8-01 … FR-M8-08 |
 
@@ -74,6 +74,28 @@ flowchart LR
 | Response | `{ week, role, label: "AI-generated", summary, mode, sources }`. Each source has `type`, `id`, `code`, `date` and a `title` (events, tasks) or `area` (observations), so the screen can link to it (FR-M8-04). |
 
 **Configuration** (in `server/.env`, see `server/.env.example`): `AI_MODE`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_TIMEOUT_MS`.
+
+### 2.2 M1 and M2 – Login, roles and access to a child
+
+| Part | Design |
+|---|---|
+| Token | After a correct login, `signToken` signs `{ id, role }` with HS256 and `JWT_SECRET` (from `server/.env`); the token is valid for 8 hours. The client keeps the token and the user in `sessionStorage`, so closing the tab ends the session, and `authFetch` adds `Authorization: Bearer <token>` to every request (FR-M1-04). |
+| Login errors | Passwords are compared with bcrypt. An unknown email and a wrong password both give `401 Invalid email or password` (FR-M1-02). The role comes from the `users` row (FR-M1-03). |
+| Screens | Each role has one path: `/parent`, `/specialist`, `/child`. `ProtectedScreen` sends a user without a session to `/login` and a user on another role's path to their own path (FR-M1-05). "Çıkış yap" clears the session and returns to `/login` (FR-M1-06). Hiding screens only helps the user; the API checks every request. |
+| Child access | `requireChildAccess` reads the child and the link from the database on every request: a parent reaches their own child, a specialist a child with a current `specialist_links` row, a child only themself and only where the route sets `allowChild`. It answers `400` for an invalid id, `404` for an unknown child and `403` for no access (FR-M2-05). Links are not stored in the token, so an unlink takes effect on the next request, even with a valid token. |
+| Link management | The specialist routes are for the child's parent only; `linkService` checks this with `assertParentOfChild` instead of `requireChildAccess` (FR-M2-08). An email that is not a registered specialist gives `404` (FR-M2-02); linking the same specialist again gives `400` (FR-M2-07), backed by `UNIQUE (child_id, specialist_id)`. Unlinking deletes the row; the specialist's earlier records stay but can no longer be reached by them (FR-M2-04). |
+| Choosing the child | `RoleScreen` loads `GET /api/children` for parents and specialists and selects the first child; a "Çocuk" select changes it. All child screens are inside `ChildWorkspace` with `key={childId}`, so they start again with the new child's data (FR-M2-09). The child role does not call this endpoint and sees only their own data. |
+
+### 2.3 M6 – Documents
+
+| Part | Design |
+|---|---|
+| Upload | `POST /api/children/:childId/documents`, multipart field `file`. `requireChildAccess()` runs before multer, so a user without access cannot send a file. multer keeps the file in memory with a 5 MB limit (FR-M6-01). |
+| Checks | Only `application/pdf`, `image/jpeg` and `image/png` are accepted, and the first bytes must match the type (`%PDF`, the PNG signature, JPEG `FF D8 FF`), because the type sent by the browser can be faked. Other files and files over 5 MB get `400` (FR-M6-02). `DocumentsPage` checks type and size too, only to give quick feedback. |
+| Storage | The file is written to `server/uploads/` (or `UPLOAD_DIR`) under a random name (`crypto.randomUUID()` and the extension), so two files with the same name never overwrite each other. The `documents` row keeps the original name in `file_name` and the random name in `stored_path`. The folder is git-ignored; the end-to-end tests use `e2e/.data/uploads`. |
+| List | `GET /api/children/:childId/documents` returns name, type, size, uploader name and upload date, newest first; `stored_path` is never returned (FR-M6-03). |
+| Download | `GET /api/documents/:documentId/file` has no child id in the URL, so it reads the document first and then runs the same `requireChildAccess()` check for the document's child. The file is sent with its type, `Content-Disposition: inline` with the original name and `X-Content-Type-Options: nosniff`; `path.basename` keeps the path inside the uploads folder (FR-M6-04). The screen fetches the file with the token and saves it under its original name, because a plain link would not send the token. |
+| Child | No document route allows the child (`403`), and `RoleScreen` does not show `DocumentsPage` to the child (FR-M6-05). |
 
 ---
 
@@ -145,7 +167,7 @@ erDiagram
         string file_name
         string mime_type
         int size_bytes
-        string stored_path
+        string stored_path "random file name in uploads/"
         datetime uploaded_at
     }
 ```
@@ -165,8 +187,8 @@ All endpoints are under `/api`, use JSON, and require `Authorization: Bearer <JW
 | GET | `/api/me` | Current user from the token | M1 |
 | GET | `/api/children` | Children the user may access (parent: own, specialist: linked, child: self) | M2 |
 | GET | `/api/children/:childId/specialists` | List linked specialists (parent) | M2 |
-| POST | `/api/children/:childId/specialists` | Link a specialist by email and type (parent) | M2 |
-| DELETE | `/api/children/:childId/specialists/:specialistId` | Unlink a specialist (parent) | M2 |
+| POST | `/api/children/:childId/specialists` | Link a specialist by `email` and `specialistType`, `201`; `404` unknown email, `400` already linked (the child's parent) | M2 |
+| DELETE | `/api/children/:childId/specialists/:specialistId` | Unlink a specialist, `204` (the child's parent) | M2 |
 | GET | `/api/children/:childId/events?week=YYYY-MM-DD` | Events of the week starting on the given Monday; all events without `week` (child access, incl. child) | M3 |
 | POST | `/api/children/:childId/events` | Add an event; the user is saved as its creator (parent, linked specialist) | M3 |
 | PUT | `/api/events/:eventId` | Edit an event: title, date, times, description (its creator, while they still have access to the child) | M3 |
@@ -177,13 +199,13 @@ All endpoints are under `/api`, use JSON, and require `Authorization: Bearer <JW
 | GET | `/api/children/:childId/observations` | List observations (parent, linked specialist) | M5 |
 | POST | `/api/children/:childId/observations` | Add an observation with `area`, `observedOn`, `text` (linked specialist) | M5 |
 | PUT | `/api/observations/:observationId` | Edit own observation, sets `edited_at` (the author, while still linked) | M5 |
-| GET | `/api/children/:childId/documents` | List documents (parent, linked specialist) | M6 |
-| POST | `/api/children/:childId/documents` | Upload a PDF / image, multipart (parent, linked specialist) | M6 |
-| GET | `/api/documents/:documentId/file` | Download a document (parent, linked specialist) | M6 |
+| GET | `/api/children/:childId/documents` | List documents, newest first (parent, linked specialist) | M6 |
+| POST | `/api/children/:childId/documents` | Upload a PDF, JPEG or PNG up to 5 MB, multipart field `file`, `201` (parent, linked specialist) | M6 |
+| GET | `/api/documents/:documentId/file` | Download a document; access is checked for the document's child (parent, linked specialist) | M6 |
 | GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Completion rate of the week, total and for each of the five areas; `rate` is `null` when there are no tasks (parent, linked specialist) | M7 |
 | POST | `/api/children/:childId/summary` | Generate the role-based AI summary for the week in the body `{ week }`, a Monday (parent, linked specialist) | M8 |
 
-`requireChildAccess` runs before the route handler on every `/api/children/:childId/...` route. It is used with `{ allowChild: true }` where the child may read their own data (events, tasks) and without it everywhere else.
+`requireChildAccess` runs before the route handler on the `/api/children/:childId/...` routes of the child's records; `/api/documents/:documentId/file` first reads the document's child and then runs the same check. It is used with `{ allowChild: true }` where the child may read their own data (events, tasks) and without it everywhere else. The specialist link routes are for the child's parent only and are checked in `linkService` (section 2.2).
 
 **Error responses:** `400` invalid data, `401` missing or invalid token, `403` no access to this child or action, `404` record not found, `503` the AI service is unavailable (summary only). The body is `{ "error": "message" }`.
 
@@ -290,7 +312,7 @@ sequenceDiagram
 | Flow 2 | `Flow 2: a parent unlinks a specialist and the specialist loses access` | Ayşe links Murat, Murat sees Ali; Ayşe removes the link, Ali is gone from Murat's list and the tasks API returns 403 |
 | Flow 3 | Added with the M8 summary card | The parent requests the summary in mock mode and sees the "AI-generated" label |
 
-`e2e/tests/login.spec.js` also checks login for each role and the wrong password message. Flow 2 uses the specialist Murat so that the seed link between Zeynep and Ali stays for Flow 1.
+`e2e/tests/login.spec.js` also checks login for each role and the wrong password message. `e2e/tests/m1-m2-m6.spec.js` checks the specialist login, that a screen cannot be opened without logging in, logout, linking and unlinking a specialist together with the specialist's child list, the error for an unknown email, and uploading, downloading and hiding documents (M6). Flow 2 uses the specialist Murat so that the seed link between Zeynep and Ali stays for Flow 1.
 
 **Coverage.** Backend coverage is measured in the *Server* job (`npm run test:coverage`). At v0.2 the backend branch coverage is above 90%, well over the 40% target in NFR-04.
 
@@ -302,10 +324,10 @@ The screens follow the example screens in Appendix A of the assignment; the inte
 
 | Screen | Image | Module |
 |---|---|---|
-| Login | `docs/img/ui-login.png` (to be added) | M1 |
+| Login | ![Login](img/ui-login.png) | M1 |
 | Parent – weekly dashboard (schedule, tasks, recent observations, statistics, AI summary) | `docs/img/ui-parent-dashboard.png` (to be added) | M3, M4, M5, M7, M8 |
-| Parent – linked specialists | `docs/img/ui-specialists.png` (to be added) | M2 |
-| Parent – documents | `docs/img/ui-documents.png` (to be added) | M6 |
+| Parent – linked specialists | ![Linked specialists](img/ui-specialists.png) | M2 |
+| Parent – documents | ![Documents](img/ui-documents.png) | M6 |
 | Specialist – child profile and new observation | `docs/img/ui-specialist-child.png` (to be added) | M2, M5, M8 |
 | Specialist – assign and track tasks | ![Assign and track tasks](img/ui-assign-task.png) | M4 |
 | Child – my tasks | ![My tasks](img/ui-child-tasks.png) | M4 |
@@ -322,3 +344,4 @@ The screens follow the example screens in Appendix A of the assignment; the inte
 | 2026-12-05 | Final version: M4 and M7 components and API rows updated to the code, `requireChildAccess` use described, new Testing section (unit, frontend, end-to-end, CI, coverage), screenshots for M4 and M7 | Bekir Kaan Çalışkan |
 | 2026-12-06 | Final M3, M5 and M8 sections: components updated to the code, M8 AI module design (section 2.1), `503` error, Flow 3 updated, EVENT without `created_by`, Vite proxy added to the design decisions | Irmak Konak |
 | 2026-12-13 | FR-M3-06: `created_by` in EVENT, `PUT` and `DELETE /api/events/:eventId`, M3 components updated | Irmak Konak |
+| 2026-12-20 | Final M1, M2 and M6 sections: components updated to the code, new sections 2.2 (login, roles, child access, child selection) and 2.3 (documents), M2 and M6 API rows with status codes, `m1-m2-m6.spec.js` in Testing, screenshots for login, specialists and documents | Aleyna Tanrıverdi |
