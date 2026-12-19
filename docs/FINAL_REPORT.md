@@ -64,7 +64,27 @@ _To be written by Irmak._
 
 ### 4.4 M4 – Tasks (Bekir Kaan Çalışkan)
 
-_To be written in SYN-81._
+**What it does.** The parent or a linked specialist gives the child a task in one of five development areas (language, motor, social, cognitive, self-care) with a due date. The child sees their tasks and marks them done; the parent and the specialists see each task's status (FR-M4-01 … FR-M4-07).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `routes/tasks.js` | `GET` and `POST /api/children/:childId/tasks` (the child may read, only the parent and linked specialists may add) and `PATCH /api/tasks/:taskId` (only the owning child marks a task done) |
+| `services/taskService.js` | `validateNewTask` (title, area, real calendar date), `listTasks` (all tasks or the tasks due in one week), `createTask`, `completeTask` (sets `status` and `completed_at`) |
+| `tasks` table | `child_id`, `assigned_by`, `title`, `description`, `area`, `due_date`, `status` (`pending` or `done`), `completed_at` |
+| `TaskList` | The child's list with the "Tamamladım" button; for the parent and the specialists, "Bekliyor" or "Tamamlandı" |
+| `AssignTaskForm` | Title, area, due date and description; a clear message under each missing field (FR-M4-07) |
+
+**Access.** Who may see or add tasks is checked by M2's `requireChildAccess` on the route, so an unlinked specialist gets `403`, and the specialist loses access as soon as the parent removes the link. Marking a task done keeps its own check, because only the child it belongs to may do it.
+
+**Screens.**
+
+![Assign and track tasks](img/ui-assign-task.png)
+
+![My tasks](img/ui-child-tasks.png)
+
+**Tests.** API tests cover assigning, listing by week, marking done, invalid input, a child changing another child's task, an unlinked specialist and a removed link. Component tests cover what each role sees and the form messages. Critical flow 1 is the end-to-end test: Zeynep assigns a task, Ali marks it done and Zeynep sees "Tamamlandı".
 
 ### 4.5 M5 – Specialist entries (Irmak Konak)
 
@@ -76,7 +96,23 @@ _To be written in SYN-77._
 
 ### 4.7 M7 – Weekly statistics (Bekir Kaan Çalışkan)
 
-_To be written in SYN-81._
+**What it does.** For the week shown in the schedule, the parent and linked specialists see how many of the child's tasks are done, in total and for each of the five areas (FR-M7-01 … FR-M7-04). The child does not see the statistics.
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `services/statsService.js` | `completionRate(done, total)` returns a whole percentage, or `null` when there are no tasks. `weeklyStats(childId, week)` groups the tasks due from Monday to Sunday by area in one SQL query and always returns all five areas. |
+| `routes/stats.js` | `GET /api/children/:childId/stats?week=YYYY-MM-DD`, where `week` must be a Monday; `requireChildAccess` lets only the parent and linked specialists through |
+| `WeeklyStats` | "Bu hafta tamamlanan görevler: %50 (2/4)" and a bar for each area, or "Görev yok" for an area without tasks |
+
+**How it fits with the other screens.** The statistics follow the week chosen in M3's weekly schedule, and they reload when a task is added or marked done in M4, so the numbers always match the lists on the same screen. The M8 summary reads the same tasks and their status for its weekly records.
+
+**Screen.**
+
+![Weekly statistics](img/ui-weekly-stats.png)
+
+**Tests.** API tests cover rounding, a week with and without tasks, all five areas, a missing or non-Monday week, the child, another family's parent and an unlinked specialist. Component tests check the total line, the bars, "Görev yok" and the error message. The end-to-end test `weekly-stats.spec.js` checks that the parent sees the five areas, that the child does not see the statistics, and that after the child completes a task the parent sees one more task done.
 
 ### 4.8 M8 – Role-based AI summary (Irmak Konak)
 
