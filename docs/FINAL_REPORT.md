@@ -1,0 +1,190 @@
+# Final Report – Synergy
+
+**Course:** SENG 383 Software Project III, Section 2, Çankaya University, Fall 2026  
+**Team:** Synergy – Bekir Kaan Çalışkan, Aleyna Tanrıverdi, Irmak Konak  
+**Release:** v1.0  
+**Repository:** https://github.com/BKaanC/Seng_383_Project  
+**Jira:** https://team-synergy.atlassian.net (project SYN)  
+**Demo video:** _link added before the upload to WebOnline_
+
+---
+
+## 1. Introduction
+
+A child's development is followed by many people at once: parents, teachers, psychologists, doctors, special education teachers and coaches. Each of them keeps separate notes and schedules, so nobody sees the whole picture. Synergy is a web application that brings them together around one shared weekly schedule, one task list and one record of observations, and uses an AI service to summarize each week for the person reading it.
+
+The system has three kinds of users:
+
+| User | What they can do |
+|---|---|
+| Parent | Owns the child's data. Links and unlinks specialists, adds events and tasks, uploads documents, sees every record and reads the parent AI summary. |
+| Specialist | Works only with the children they are linked to. Adds events, tasks and observations, uploads documents and reads the specialist AI summary. |
+| Child | Sees their own weekly schedule and tasks and marks tasks as done. Does not see observations, documents, statistics or AI summaries. |
+
+Only synthetic data from the seed script is used. The application runs locally by following the README. The full requirements are in the [SRS](SRS.md) and the design in the [SDD](SDD.md); this report summarizes what was built, how it was tested and how the team worked.
+
+## 2. Team and Roles
+
+| Member | Role | Modules |
+|---|---|---|
+| Bekir Kaan Çalışkan | Project manager; test infrastructure and CI | M4 – Tasks, M7 – Weekly statistics |
+| Aleyna Tanrıverdi | Developer | M1 – Login and roles, M2 – Linking specialists, M6 – Documents |
+| Irmak Konak | Developer | M3 – Weekly schedule, M5 – Specialist entries, M8 – Role-based AI summary |
+
+Each member wrote the code, tests and documentation of their own modules and reviewed the others' pull requests. The project manager also planned the sprints, kept the board and the PMP up to date, and owned the CI pipeline and the end-to-end test setup.
+
+## 3. System Overview
+
+| Part | Technology |
+|---|---|
+| Frontend | React with Vite; the interface text is in Turkish |
+| Backend | Node.js with Express 5, a REST API under `/api` |
+| Database | SQLite (better-sqlite3), created by `server/db.js` and filled by `server/seed.js` |
+| Authentication | JWT after login, bcrypt for passwords |
+| AI service | Google Gemini, behind one AI module with a mock mode that is the default |
+| Tests and CI | Jest + Supertest, Vitest + Testing Library, Playwright, GitHub Actions |
+
+The client calls the API with the user's token. Every route under `/api/children/:childId/...` goes through the shared `requireChildAccess` check from M2, so the parent, linked specialists and (where allowed) the child reach a child's data, and everyone else gets `403`. The AI module is the only place that talks to Gemini; tests and CI always use the mock client. The architecture, data model, API and critical flows are described in detail in the [SDD](SDD.md).
+
+## 4. Modules
+
+Each section describes what the module does, its main parts, its screens and how it is tested. The owners write the sections of their own modules.
+
+### 4.1 M1 – Login and roles (Aleyna Tanrıverdi)
+
+_To be written in SYN-77._
+
+### 4.2 M2 – Linking specialists (Aleyna Tanrıverdi)
+
+_To be written in SYN-77._
+
+### 4.3 M3 – Weekly schedule (Irmak Konak)
+
+_To be written by Irmak._
+
+### 4.4 M4 – Tasks (Bekir Kaan Çalışkan)
+
+**What it does.** The parent or a linked specialist gives the child a task in one of five development areas (language, motor, social, cognitive, self-care) with a due date. The child sees their tasks and marks them done; the parent and the specialists see each task's status (FR-M4-01 … FR-M4-07).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `routes/tasks.js` | `GET` and `POST /api/children/:childId/tasks` (the child may read, only the parent and linked specialists may add) and `PATCH /api/tasks/:taskId` (only the owning child marks a task done) |
+| `services/taskService.js` | `validateNewTask` (title, area, real calendar date), `listTasks` (all tasks or the tasks due in one week), `createTask`, `completeTask` (sets `status` and `completed_at`) |
+| `tasks` table | `child_id`, `assigned_by`, `title`, `description`, `area`, `due_date`, `status` (`pending` or `done`), `completed_at` |
+| `TaskList` | The child's list with the "Tamamladım" button; for the parent and the specialists, "Bekliyor" or "Tamamlandı" |
+| `AssignTaskForm` | Title, area, due date and description; a clear message under each missing field (FR-M4-07) |
+
+**Access.** Who may see or add tasks is checked by M2's `requireChildAccess` on the route, so an unlinked specialist gets `403`, and the specialist loses access as soon as the parent removes the link. Marking a task done keeps its own check, because only the child it belongs to may do it.
+
+**Screens.**
+
+![Assign and track tasks](img/ui-assign-task.png)
+
+![My tasks](img/ui-child-tasks.png)
+
+**Tests.** API tests cover assigning, listing by week, marking done, invalid input, a child changing another child's task, an unlinked specialist and a removed link. Component tests cover what each role sees and the form messages. Critical flow 1 is the end-to-end test: Zeynep assigns a task, Ali marks it done and Zeynep sees "Tamamlandı".
+
+### 4.5 M5 – Specialist entries (Irmak Konak)
+
+_To be written by Irmak._
+
+### 4.6 M6 – Documents (Aleyna Tanrıverdi)
+
+_To be written in SYN-77._
+
+### 4.7 M7 – Weekly statistics (Bekir Kaan Çalışkan)
+
+**What it does.** For the week shown in the schedule, the parent and linked specialists see how many of the child's tasks are done, in total and for each of the five areas (FR-M7-01 … FR-M7-04). The child does not see the statistics.
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `services/statsService.js` | `completionRate(done, total)` returns a whole percentage, or `null` when there are no tasks. `weeklyStats(childId, week)` groups the tasks due from Monday to Sunday by area in one SQL query and always returns all five areas. |
+| `routes/stats.js` | `GET /api/children/:childId/stats?week=YYYY-MM-DD`, where `week` must be a Monday; `requireChildAccess` lets only the parent and linked specialists through |
+| `WeeklyStats` | "Bu hafta tamamlanan görevler: %50 (2/4)" and a bar for each area, or "Görev yok" for an area without tasks |
+
+**How it fits with the other screens.** The statistics follow the week chosen in M3's weekly schedule, and they reload when a task is added or marked done in M4, so the numbers always match the lists on the same screen. The M8 summary reads the same tasks and their status for its weekly records.
+
+**Screen.**
+
+![Weekly statistics](img/ui-weekly-stats.png)
+
+**Tests.** API tests cover rounding, a week with and without tasks, all five areas, a missing or non-Monday week, the child, another family's parent and an unlinked specialist. Component tests check the total line, the bars, "Görev yok" and the error message. The end-to-end test `weekly-stats.spec.js` checks that the parent sees the five areas, that the child does not see the statistics, and that after the child completes a task the parent sees one more task done.
+
+### 4.8 M8 – Role-based AI summary (Irmak Konak)
+
+_To be written by Irmak._
+
+## 5. Testing
+
+The project is tested at three levels. All of them run in CI on every pull request and on `main`.
+
+| Level | Tool | Where | Scope |
+|---|---|---|---|
+| Unit and API | Jest + Supertest | `server/tests/` | Services and every endpoint on an in-memory SQLite database, including the `400`, `401`, `403` and `404` cases and access by role and link |
+| Frontend | Vitest + Testing Library | `client/src/*.test.jsx` | Components with a fake `fetch`: what each role sees, form validation, loading and error states |
+| End-to-end | Playwright (Chromium) | `e2e/tests/` | The real client and server together on a separate seeded database, so the development database is never touched |
+
+**Continuous integration.** GitHub Actions runs three jobs: *Server* (Jest with coverage), *Client* (lint, Vitest and build) and *E2E* (Playwright). `main` is protected: a pull request needs one teammate's approval, and the team merges it only when all three jobs pass. The Playwright report is uploaded when the E2E job fails, so a failing test can be looked at without running it again.
+
+**End-to-end tests.** The three critical flows from the SRS have their own tests in `critical-flows.spec.js`:
+
+1. A specialist assigns a task, the child completes it and the specialist sees it done.
+2. A parent unlinks a specialist, and the specialist loses access to the child (the API answers `403`).
+3. The parent views the weekly AI summary with the "AI-generated" label and its source records.
+
+Every module also has at least one end-to-end test, as required for v1.0:
+
+| Module | Test file |
+|---|---|
+| M1 – Login and roles | `login.spec.js`, `m1-m2-m6.spec.js` |
+| M2 – Linking specialists | `m1-m2-m6.spec.js`, critical flow 2 |
+| M3 – Weekly schedule | `weekly-schedule.spec.js` |
+| M4 – Tasks | critical flow 1 |
+| M5 – Specialist entries | `observations.spec.js` |
+| M6 – Documents | `m1-m2-m6.spec.js` |
+| M7 – Weekly statistics | `weekly-stats.spec.js` |
+| M8 – Role-based AI summary | critical flow 3 |
+
+The end-to-end server always runs with `AI_MODE=mock` and a fresh database and upload folder, so the tests never call the real AI service and give the same result on every run.
+
+**Coverage.** Backend coverage is measured in the *Server* job. The target in NFR-04 was 40% branch coverage at v0.2; at v1.0 the backend has about 97% statement and 90% branch coverage over 259 tests. The client has 127 component tests.
+
+**What the tests found.** Several bugs were caught by tests before they reached `main`: a document download failed when the upload folder path contained a dot folder, a download link was ignored by some browsers because it was not in the page, and an old walking-skeleton test broke when the events endpoint started requiring a login, which showed that the access check really applied.
+
+## 6. Project Management
+
+**Tool and workflow.** The team used Jira (project SYN) with one-week sprints and GitHub for code. Every branch, commit and pull request starts with its Jira key, so each task shows its code in Jira and each pull request shows its task. A task moves to Done only after its pull request is reviewed, passes CI and is merged into `main`.
+
+**Plan.** The work was split into epics: one for each module (M1–M8), one for each PMP part and one each for the SRS and the SDD. Each module epic had one owner. From Sprint 4 every member created their own tasks, each about half a day to one day of work.
+
+| Sprint | Week | Goal |
+|---|---|---|
+| Sprint 1 | Week 4 | Jira and repository setup, PMP-1, project skeleton |
+| Sprint 2 | Week 5 | Express server, SRS and SDD templates, module split; walking skeleton (v0.0) shown on 2 November |
+| Sprint 3 | Week 6 | SRS module reviews, Windows development proxy fix, start of M1 |
+| Sprint 4 | Week 7 | M1 login, start of M2–M4, Playwright setup, PMP-3 |
+| Sprint 5 | Week 8 | M1–M4 working, first E2E test in CI, PMP-4, Release v0.1 |
+| Sprint 6 | Week 9 | Mid-term demo, finish M2, start M5–M8 |
+| Sprint 7 | Week 10 | Release v0.2 (M1–M8), E2E tests for the critical flows, SRS and SDD final, PMP-5 |
+| Sprint 8 | Week 11 | M6 documents screen, event edit and delete, PMP-6 |
+| Sprint 9 | Week 12 | Release v1.0, an E2E test for each module, final report, peer review |
+
+**Releases.** v0.0 (walking skeleton) in Week 6, v0.1 (M1–M4) for the mid-term demo on 23 November, v0.2 (M1–M8) on 6 December and v1.0 at the end of Week 12.
+
+**Progress reviews.** The PMP ([PMP.md](PMP.md)) has a progress review at each milestone with the Jira board and the changes to the plan. The main changes were: M1 moved one sprint later, children were stored in the `users` table instead of a separate table, the merge method changed to "Rebase and merge" so every commit keeps its author, M6 moved partly into Sprint 8, and the final evaluation moved to 21 December, which added Sprint 9.
+
+**In numbers.** Over nine sprints the team closed 57 tasks in Jira and merged 55 pull requests into `main` (Bekir Kaan 21, Irmak 19, Aleyna 15), each approved by a teammate before the merge.
+
+**Retrospective.** PMP-6 lists what worked well and what we would do differently. In short, issue keys everywhere, sprint goals taken from the course schedule and "Done means merged" kept the board honest. Starting module work at the beginning of the sprint, creating all tasks at planning and estimating tasks are what we would change.
+
+## 7. Use of AI Tools
+
+_To be written in SYN-77._
+
+## 8. Conclusion
+
+_To be completed with v1.0._
