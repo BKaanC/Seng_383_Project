@@ -323,7 +323,7 @@ The assignment allows coding assistants if their use is declared, the generated 
 | Member | Used for |
 |---|---|
 | Aleyna Tanrıverdi | Step-by-step guidance for M1, M2 and M6: explaining concepts (JWT, middleware, multipart upload, foreign keys), suggesting code and tests for each Jira task, reading error messages, resolving merge conflicts, and checking the SRS and SDD against the code |
-| Bekir Kaan Çalışkan | Project management and my modules: planning the sprints and Jira tasks against the course schedule, drafting the PMP sections and review texts, writing and testing M4 and M7, setting up CI and the Playwright end-to-end tests, the shared sections of this report and the visual polish before v1.0. Every change went through a pull request, a teammate's review and CI, and I checked each suggestion against the schedule and the code before using it. |
+| Bekir Kaan Çalışkan | I used Claude as an assistant for both project management and my modules. It drafted code, tests and documents that I then reviewed and opened as pull requests: M4 and M7, the CI pipeline and the Playwright end-to-end tests, PMP sections, review texts and the shared parts of this report. The decisions were mine: the module split, linking sprint goals to the course schedule, the "Done means merged" rule, switching to "Rebase and merge" so every member keeps their own commits, and the visual polish before v1.0. I checked each suggestion against the schedule, the requirements and the code, and corrected it when it was wrong (for example a wrong week for PMP-3). Every change went through a teammate's review and CI like any other. |
 | Irmak Konak | _to be filled in by Irmak_ |
 
 **Rules we followed.**
