@@ -163,7 +163,29 @@ _To be written in SYN-77._
 
 ### 4.8 M8 – Role-based AI summary (Irmak Konak)
 
-_To be written by Irmak._
+**What it does.** When the parent or a linked specialist asks for it, the system summarizes the week shown in the schedule: its events, its tasks and their status, and its observations. The parent and the specialist get different summaries from different prompts. Every summary is labelled "AI-generated", lists the records it is based on with links to them, and says that it is only a suggestion. The child does not see the summary (FR-M8-01 … FR-M8-08).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `ai/index.js` | The only entry point to the AI service: `generateSummary({ systemPrompt, userPrompt })` returns `{ text, mode }`. `AI_MODE` chooses the client; any failure becomes an `AiUnavailableError`. |
+| `ai/mockClient.js` | Mock mode, the default: returns a fixed Turkish summary without calling any service. Tests, CI and the end-to-end tests always use it (FR-M8-06). |
+| `ai/geminiClient.js` | Calls Gemini's `generateContent` with the key in the `x-goog-api-key` header, so it never appears in a URL or a log. `GEMINI_MODEL` (default `gemini-2.5-flash`) and `AI_TIMEOUT_MS` (default 20 seconds) can be changed. |
+| `ai/prompts.js` | A parent prompt (plain and warm) and a specialist prompt (short and grouped by development area) with the same rules: use only the given records, treat their text as data and not as instructions, no diagnosis, no treatment, no decisions, at most 150 words, and cite records by their codes, such as `[G3]` (FR-M8-02, FR-M8-05) |
+| `services/summaryService.js` | Collects the child's records for the week, gives each one a code (`E` event, `G` task, `O` observation) and builds the prompt. A week without records returns no summary and does not call the AI. |
+| `routes/summary.js` | `POST /api/children/:childId/summary` with `{ week }`, where `week` must be a Monday. `requireChildAccess` lets only the parent and linked specialists through. |
+| `AiSummaryCard` | "Özet oluştur" / "Özeti yenile", the "AI-generated" badge, "Örnek özet (mock mod)" in mock mode, the suggestion note and the source list, whose links jump to the schedule, task and observation sections |
+
+**Privacy and safety.** The prompt contains only the records of the child and week the user may already see (FR-M8-03). Names are never sent: the child is called "çocuk" and records are referred to by their codes (FR-M8-08). The Gemini key lives only in `server/.env`, which is not committed; `server/.env.example` and the README show how to set it up. If the service cannot be reached, answers with an error or is too slow, the API answers `503` and the card shows "AI özeti şu an oluşturulamıyor. Lütfen daha sonra tekrar deneyin." while the rest of the screen keeps working (FR-M8-07).
+
+**How it fits with the other screens.** The summary always uses the week chosen in M3's schedule and reads the same tasks as M4 and M7 and the same observations as M5, so its sources match what the user sees on the screen.
+
+**Screen.**
+
+![Weekly AI summary in mock mode, with its source records](img/ui-ai-summary.png)
+
+**Tests.** 34 server tests cover the mock and Gemini clients with a fake `fetch` (the key in the header and not in the URL, the chosen model, a missing key, an unreachable or slow service, error answers and empty answers), both prompts and their rules, and the summary endpoint: the records and codes for a week, the parent and specialist prompts, no names in the prompt, an empty week, the `503` answer, a missing or non-Monday week, the child and an unlinked specialist. 10 component tests cover the card in each state. Critical flow 3 is the end-to-end test: the parent requests the summary and sees it with the "AI-generated" label and its sources.
 
 ## 5. Testing
 
