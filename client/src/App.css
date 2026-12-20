@@ -84,21 +84,29 @@
   padding: 0.25rem 0.9rem;
 }
 
-@media (min-width: 1000px) {
-  .app {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* On wide screens a section with a form shows its list on the left and the
+   form on the right, so no card leaves an empty gap next to a shorter one. */
+@media (min-width: 900px) {
+  .app > section:has(> form) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 28px;
+    row-gap: 0;
+    align-items: start;
   }
 
-  .app > h1,
-  .app > h2,
-  .app > p,
-  .app > .child-select,
-  .app > .error,
-  .app > .schedule-empty,
-  .app > .add-event-form,
-  .app > .weekly-schedule,
-  .app > .task-list:last-child {
-    grid-column: 1 / -1;
+  .app > section:has(> form) > :not(form) {
+    grid-column: 1;
+    margin-bottom: 12px;
+  }
+
+  .app > section:has(> form) > form {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    margin: 0;
+    padding: 4px 0 0 28px;
+    border-top: none;
+    border-left: 1px dashed var(--line);
   }
 }
 
@@ -132,4 +140,9 @@
 .app:has(> .login-form) > h2 {
   margin: 18px 0 0;
   color: var(--ink);
+}
+
+/* A specialist with no linked child already sees this message in "Çocuklarım". */
+.app > .schedule-empty:has(~ .specialists) {
+  display: none;
 }
