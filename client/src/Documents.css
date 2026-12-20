@@ -1,5 +1,5 @@
 .documents {
-  margin-top: 2rem;
+  margin-top: 0;
 }
 
 .document-list {
@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.6rem 0;
-  border-bottom: 1px solid #e2e2e2;
+  border-bottom: 1px solid var(--line);
 }
 
 .document-main {
@@ -30,7 +30,7 @@
 
 .document-main span {
   font-size: 0.9rem;
-  color: #555;
+  color: var(--muted);
 }
 
 .document-form {
@@ -44,4 +44,18 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+}
+
+.document-list li {
+  padding: 0.7rem 0.25rem;
+}
+
+.document-form {
+  max-width: none;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.document-form button {
+  align-self: flex-start;
 }

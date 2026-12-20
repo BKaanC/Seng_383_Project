@@ -1,10 +1,135 @@
+/* Page layout: a title area and one card per section. On wide screens the
+   cards sit in two columns; the event form and the schedule use the full width. */
 .app {
-  max-width: 640px;
+  width: 100%;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 32px 16px;
+  padding: 8px 24px 56px;
   text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
 }
 
-.error {
-  color: #b42318;
+.app > h1 {
+  margin: 8px 0 0;
+  font-size: 2rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--brand-dark);
+}
+
+.app > h1::before {
+  content: '🌱 ';
+}
+
+.app > h2 {
+  margin: -12px 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.app > p {
+  margin-top: -14px;
+  color: var(--muted);
+}
+
+/* Every section is a card. */
+.app > section,
+.app > form {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px 22px;
+}
+
+.app > section > h2,
+.app > form > h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.app > section > h2::before,
+.app > form > h2::before {
+  content: '';
+  width: 6px;
+  height: 1.1em;
+  border-radius: 3px;
+  background: var(--brand);
+}
+
+.child-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  padding: 8px 8px 8px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.child-select select {
+  min-height: 2.2rem;
+  border-radius: 999px;
+  padding: 0.25rem 0.9rem;
+}
+
+@media (min-width: 1000px) {
+  .app {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .app > h1,
+  .app > h2,
+  .app > p,
+  .app > .child-select,
+  .app > .error,
+  .app > .schedule-empty,
+  .app > .add-event-form,
+  .app > .weekly-schedule,
+  .app > .task-list:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The login screen: one centred card. */
+.app:has(> .login-form) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 100svh;
+  padding: 24px;
+}
+
+.app:has(> .login-form) > h1 {
+  margin: 0;
+  font-size: 2.6rem;
+}
+
+.app:has(> .login-form) > h1::after {
+  content: 'Çocuğun gelişimi, tek bir ortak ekranda';
+  display: block;
+  margin-top: 4px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.app:has(> .login-form) > h2 {
+  margin: 18px 0 0;
+  color: var(--ink);
 }

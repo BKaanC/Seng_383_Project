@@ -1,11 +1,20 @@
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   justify-content: flex-end;
-  padding: 0.5rem 1rem;
+  align-items: center;
+  padding: 10px 24px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
 }
 
-.app-header button {
-  padding: 0.4rem 0.8rem;
-  font: inherit;
-  cursor: pointer;
+.app-header::before {
+  content: 'Synergy';
+  margin-right: auto;
+  font-weight: 750;
+  color: var(--brand-dark);
+  letter-spacing: -0.01em;
 }

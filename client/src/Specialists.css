@@ -1,5 +1,5 @@
 .specialists {
-  margin-top: 2rem;
+  margin-top: 0;
   text-align: left;
 }
 
@@ -17,7 +17,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--line);
   border-radius: 6px;
 }
 
@@ -56,4 +56,33 @@
 
 .specialists button {
   cursor: pointer;
+}
+
+.specialist-list li {
+  background: var(--surface-soft);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.9rem;
+}
+
+.specialist-form {
+  max-width: none;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.specialist-form button {
+  align-self: flex-start;
+}
+
+.specialists input,
+.specialists select {
+  padding: 0.55rem 0.75rem;
+}
+
+.specialists button {
+  padding: 0.5rem 1.15rem;
+}
+
+.specialist-list button {
+  padding: 0.35rem 0.9rem;
 }

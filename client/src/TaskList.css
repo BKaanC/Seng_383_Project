@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 32px;
+  margin-top: 0;
 }
 
 .task-list h2 {
@@ -20,7 +20,7 @@
 }
 
 .task {
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 12px 16px;
   display: flex;
@@ -31,7 +31,7 @@
 
 .task.done strong {
   text-decoration: line-through;
-  color: #57606a;
+  color: var(--muted);
 }
 
 .task-main {
@@ -45,17 +45,17 @@
 }
 
 .task-meta {
-  color: #57606a;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
 .task-status {
-  color: #1a7f37;
+  color: var(--ok);
   white-space: nowrap;
 }
 
 .task-status.pending {
-  color: #9a6700;
+  color: var(--warn);
 }
 
 .assign-task-form {
@@ -75,4 +75,36 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+}
+
+.task {
+  background: var(--surface-soft);
+}
+
+.task.done {
+  background: var(--ok-soft);
+  border-color: #c7e6d2;
+}
+
+.task-status {
+  font-size: 0.85rem;
+  font-weight: 650;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+}
+
+.task-status.pending {
+  background: var(--warn-soft);
+}
+
+.assign-task-form {
+  max-width: none;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.assign-task-form button {
+  align-self: flex-start;
 }
