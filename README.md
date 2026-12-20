@@ -9,7 +9,7 @@ A web-based decision support platform that brings a child's parent and specialis
 
 ## Current release
 
-**v0.2 – M1–M8.** Parents, specialists and children log in and see a screen for their role (M1). The parent links and unlinks specialists, and only linked specialists can reach a child's data (M2). Parents and specialists add events to the weekly schedule (M3) and assign tasks that the child marks done (M4). Linked specialists write and edit observations (M5). Parents and specialists upload PDF and image documents through the API (M6; the documents screen, listing and download follow in v1.0). The weekly statistics show the completion rate in total and for each development area (M7). Parents and specialists get a role-based weekly AI summary, labelled "AI-generated", with mock mode by default (M8). End-to-end tests cover the three critical flows in CI.
+**v0.2 – M1–M8.** Parents, specialists and children log in and see a screen for their role (M1). The parent links and unlinks specialists, and only linked specialists can reach a child's data (M2). Parents and specialists add events to the weekly schedule (M3) and assign tasks that the child marks done (M4). Linked specialists write and edit observations (M5). Parents and linked specialists upload, list and download PDF and image documents, which the child cannot see (M6). The weekly statistics show the completion rate in total and for each development area (M7). Parents and specialists get a role-based weekly AI summary, labelled "AI-generated", with mock mode by default (M8). End-to-end tests cover the three critical flows in CI.
 
 Demo accounts (seed data, password `Test1234`): `ayse@test.com` (parent), `zeynep@test.com` (specialist linked to Ali), `murat@test.com` (specialist, not linked), `ali@test.com` (child). The seed puts the tasks, events and observations in the current week.
 
@@ -43,6 +43,17 @@ npm run dev      # http://localhost:5173
 
 Open http://localhost:5173 and log in with one of the demo accounts above (password `Test1234`).
 
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| `npm error enoent ... package.json` | Run npm commands inside `server`, `client` or `e2e`, not in the repository folder. |
+| `npm install` in `server` fails while building `better-sqlite3` (`gyp`, `node-gyp`, `MSBuild`) | Check `node -v`: use 22.9 or newer, preferably an LTS version (22 or 24), which has ready-made builds. On Windows, if it still fails, install Visual Studio Build Tools with the "Desktop development with C++" workload and run `npm install` again. |
+| The server or the tests stop without a message after you change the Node version | `better-sqlite3` is built for one Node version. Delete `server/node_modules` and run `npm install` again. With nvm, run `node -v` in the same terminal to see which version is really used. |
+| `EADDRINUSE`: port 3001 or 5173 is already in use | Another server is still running. Stop it with Ctrl+C in its terminal. |
+| The demo accounts cannot log in | Run `npm run seed` in `server` to reset the sample data, then restart the server. |
+| The login form says "Sunucuya ulaşılamadı" | Start the server first (Terminal 1) and check http://localhost:3001/api/health. |
+
 ## Tests
 
 ```bash
@@ -60,6 +71,8 @@ npm install
 npx playwright install chromium   # once
 npm test
 ```
+
+Stop the development servers first: the end-to-end tests start their own server on port 3001, on a separate database and upload folder in `e2e/.data`, so `server/data/app.db` is never touched.
 
 The same checks run in GitHub Actions on every pull request and on every push to `main`.
 
@@ -80,6 +93,7 @@ docs/     SRS, SDD and PMP
 | `PORT` | server | `3001` | API port |
 | `DB_PATH` | server | `server/data/app.db` | SQLite file (`:memory:` in tests) |
 | `JWT_SECRET` | server | development value | Secret used to sign login tokens |
+| `UPLOAD_DIR` | server | `server/uploads` | Folder for uploaded documents (M6), created automatically |
 | `AI_MODE` | server | `mock` | `mock` returns a fixed summary without calling the AI service (tests, CI); `gemini` calls the Gemini API |
 | `GEMINI_API_KEY` | server | – | Gemini API key, needed only when `AI_MODE=gemini` |
 | `GEMINI_MODEL` | server | `gemini-2.5-flash` | Gemini model used for the summary |
@@ -119,6 +133,8 @@ Only the selected week's events, tasks and observations of the child are sent, w
 ## Data
 
 Only synthetic data created by the seed script is used. No real personal data is stored at any stage.
+
+Uploaded documents are saved in `server/uploads/` under random file names; the folder is git-ignored. `npm run seed` removes the document records, and the files in the folder can be deleted by hand.
 
 ## Team workflow
 
