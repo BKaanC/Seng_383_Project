@@ -21,3 +21,19 @@
 .login-form button {
   cursor: pointer;
 }
+
+.login-form {
+  width: 100%;
+  max-width: 24rem;
+  margin-top: 8px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.login-form button {
+  margin-top: 4px;
+  padding: 0.65rem 1rem;
+}
