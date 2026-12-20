@@ -52,11 +52,50 @@ Each section describes what the module does, its main parts, its screens and how
 
 ### 4.1 M1 – Login and roles (Aleyna Tanrıverdi)
 
-_To be written in SYN-77._
+**What it does.** A user logs in with an email and a password, and the role (parent, specialist or child) comes from the account, not from a choice at login. Each role has its own screen, every API request after login needs a valid token, and logging out closes the screens (FR-M1-01 … FR-M1-06).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `POST /api/login` in `app.js` | Compares the password with the bcrypt hash and answers the same `401 Invalid email or password` for an unknown email and a wrong password, so the message does not reveal which accounts exist (FR-M1-02) |
+| `auth.js` | `signToken` signs `{ id, role }` with HS256 and `JWT_SECRET`, valid for 8 hours; `requireAuth` checks the token on every protected route and answers `401` without one (FR-M1-04) |
+| `GET /api/me` | Returns the current user from the token |
+| `api.js` | `login`, the session in `sessionStorage` (closing the tab ends it) and `authFetch`, which adds the token to every request |
+| `LoginForm` | Email and password form with the error message from the server |
+| `Root` | One path for each role (`/parent`, `/specialist`, `/child`). `ProtectedScreen` sends a user without a session to `/login` and a user on another role's path to their own screen (FR-M1-05); "Çıkış yap" clears the session (FR-M1-06) |
+
+**Design decision.** Hiding screens in React only helps the user; it is not the protection. The token carries only the user's id and role, and every request about a child is checked again on the server (see M2).
+
+**Screen.**
+
+![Login](img/ui-login.png)
+
+**Tests.** API tests cover a correct login for each role, a wrong password, an unknown email, missing fields, and requests without a token or with an invalid one. Component tests cover the login form and the role-based routing. The end-to-end tests log in as each role, check the wrong password message, open a screen without logging in and log out (`login.spec.js`, `m1-m2-m6.spec.js`).
 
 ### 4.2 M2 – Linking specialists (Aleyna Tanrıverdi)
 
-_To be written in SYN-77._
+**What it does.** The parent links a registered specialist to their child by email and specialist type, sees the linked specialists with their type and link date, and unlinks one after a confirmation. A specialist sees the children they are linked to. An unlinked specialist can reach no data about the child, even with a valid token, and this is enforced in the API (FR-M2-01 … FR-M2-09).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `specialist_links` table | `child_id`, `specialist_id`, `specialist_type` (five types), `linked_at`; `UNIQUE (child_id, specialist_id)` so a specialist cannot be linked twice (FR-M2-07) |
+| `services/linkService.js` | `linkSpecialist`, `listSpecialists`, `unlinkSpecialist`, `listChildren`; `assertParentOfChild` lets only the child's own parent manage the links (FR-M2-08). An email that is not a registered specialist gives `404` (FR-M2-02) |
+| `routes/links.js` | `GET /api/children`, and `GET`, `POST`, `DELETE /api/children/:childId/specialists` |
+| `middleware/childAccess.js` | `requireChildAccess`, the shared access check used by the routes of every module |
+| `SpecialistsPage` | The parent's list, the link form and unlink with a confirmation step |
+| `MyChildrenPage` | The specialist's list of linked children |
+| `RoleScreen` | The parent or specialist chooses the child from `GET /api/children`; all child screens reload for the chosen child (FR-M2-09) |
+
+**Access check.** `requireChildAccess` runs after `requireAuth` and reads the rules from the database on every request: a parent reaches their own child, a specialist a child with a current link, and a child only themself where the route allows it. It answers `400` for an invalid id, `404` for an unknown child and `403` for no access. Because the link is not stored in the token, an unlink takes effect on the next request (FR-M2-05). The other modules did not write their own checks: they put this middleware in front of their routes, and the document download route uses it too after reading the document's child.
+
+**Screen.**
+
+![Linked specialists](img/ui-specialists.png)
+
+**Tests.** API tests cover linking, a duplicate link, an unknown email, a wrong type, another parent, unlinking, the child lists of each role and every case of `requireChildAccess` (`childAccess.test.js`). Component tests cover the list, the form errors, the confirmation step and choosing another child. End-to-end, critical flow 2 and `m1-m2-m6.spec.js` link and unlink Murat and check that Ali appears in and then disappears from Murat's list.
 
 ### 4.3 M3 – Weekly schedule (Irmak Konak)
 
@@ -139,7 +178,30 @@ _To be written in SYN-77._
 
 ### 4.6 M6 – Documents (Aleyna Tanrıverdi)
 
-_To be written in SYN-77._
+**What it does.** The parent and linked specialists upload a PDF, JPEG or PNG file of at most 5 MB for the child, see the list of documents with name, type, uploader and date, and download a document. The child sees no documents, neither on the screen nor through the API (FR-M6-01 … FR-M6-05).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `documents` table | `child_id`, `uploaded_by`, `file_name`, `mime_type`, `size_bytes`, `stored_path`, `uploaded_at` |
+| `services/documentService.js` | `saveDocument` checks the type and size and writes the file under a random name, `listDocuments` (newest first), `findDocument` and `filePathOf` for the download |
+| `routes/documents.js` | `GET` and `POST /api/children/:childId/documents` (upload with multer) and `GET /api/documents/:documentId/file` |
+| `DocumentsPage` | List, upload form and "İndir" button; type and size are also checked in the browser for quick feedback |
+
+**Design decisions.**
+
+- The type sent by the browser can be faked, so the server also checks the first bytes of the file (`%PDF`, the PNG signature, JPEG `FF D8 FF`).
+- The access check runs before multer reads the upload, so a user without access cannot send a file to the server.
+- Files are stored in `server/uploads/` under random names, so two files with the same name never overwrite each other; the folder is git-ignored and the stored path is never sent to the client.
+- The download URL has no child id, so the route reads the document first and then runs the same `requireChildAccess` check for its child. The child is never allowed, which covers FR-M6-05 without extra code.
+- The download needs the token, so a plain link would get `401`. The screen fetches the file with `authFetch` and lets the browser save it under its original name.
+
+**Screen.**
+
+![Documents](img/ui-documents.png)
+
+**Tests.** API tests (22) cover uploading a PDF and a PNG, another type, a file that only claims to be a PDF, a file over 5 MB, no file, the child, an unlinked specialist, another parent, listing and downloading. Component tests (8) cover the list, the browser checks, the upload and the download. The end-to-end tests upload and download a PDF as the parent, check that the linked specialist sees it and the child does not, and reject a text file. The end-to-end tests found two bugs that the unit tests had missed; they are described in section 5.
 
 ### 4.7 M7 – Weekly statistics (Bekir Kaan Çalışkan)
 
@@ -252,7 +314,32 @@ The end-to-end server always runs with `AI_MODE=mock` and a fresh database and u
 
 ## 7. Use of AI Tools
 
-_To be written in SYN-77._
+The assignment allows coding assistants if their use is declared, the generated code goes through the same review and testing as any other code, and each member can explain the code they are responsible for. This section describes how we used them. It is separate from the AI feature of the product (M8), which uses Gemini.
+
+**Tools.** The team used Claude (Anthropic) as a coding and learning assistant. _Bekir and Irmak: add any other tool you used (for example GitHub Copilot or ChatGPT)._
+
+**How we used it.**
+
+| Member | Used for |
+|---|---|
+| Aleyna Tanrıverdi | Step-by-step guidance for M1, M2 and M6: explaining concepts (JWT, middleware, multipart upload, foreign keys), suggesting code and tests for each Jira task, reading error messages, resolving merge conflicts, and checking the SRS and SDD against the code |
+| Bekir Kaan Çalışkan | _to be filled in by Bekir_ |
+| Irmak Konak | _to be filled in by Irmak_ |
+
+**Rules we followed.**
+
+- Every AI suggestion went into a Jira task, a branch and a pull request like any other change: a teammate reviewed it and CI had to pass before the merge.
+- We ran the tests ourselves and read every change before committing it. Each member wrote a short summary of each task (purpose, new concepts, changed files, limits) to be able to explain the code.
+- We gave the assistant only code, error output and synthetic seed data; never real personal data, the Gemini API key or the JWT secret.
+
+**Mistakes that the tests and reviews caught.** Neither the suggestions nor our own changes were always right:
+
+- A suggested component test did not clean up between tests, so later tests found several copies of the screen. The failing run showed this, and we added `cleanup()`.
+- Suggested download code passed its component test but failed in a real browser. The end-to-end test caught it; instead of guessing, we logged the server's answer (`404`, `text/html`), which showed that Express refused to send files from a folder whose name starts with a dot. Both the server and the screen were fixed, and a unit test now uses such a folder.
+- When we added the `documents` table, the new delete line in the seed was put after the users were deleted, so `npm run seed` stopped with `FOREIGN KEY constraint failed` once a document existed. Tests start from an empty database and did not show it; we found it while writing the README and fixed the order.
+- A teammate's review found that a pull request had also changed unrelated login code by accident; it was restored before the merge.
+
+**What we learned.** The assistant saved time on unfamiliar parts (Playwright, multer, Git conflicts), but it does not know the state of our repository unless we show it, so its answers had to be checked against the real code. Asking it to explain each step, not only to write code, was what made it useful for learning.
 
 ## 8. Conclusion
 
