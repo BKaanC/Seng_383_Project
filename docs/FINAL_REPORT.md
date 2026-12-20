@@ -60,7 +60,32 @@ _To be written in SYN-77._
 
 ### 4.3 M3 – Weekly schedule (Irmak Konak)
 
-_To be written by Irmak._
+**What it does.** The parent or a linked specialist adds the child's events (therapy sessions, school, activities) with a date, start and end time and an optional description. Everyone with access sees the events of one week, from Monday to Sunday, grouped by day, and moves to the previous or next week. The child sees their own schedule but cannot change it. The user who added an event can edit or delete it (FR-M3-01 … FR-M3-06).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `routes/events.js` | `GET` and `POST /api/children/:childId/events` (the child may read, only the parent and linked specialists may add); `PUT` and `DELETE /api/events/:eventId` (only the user who added the event) |
+| `services/eventService.js` | `validateNewEvent` (title, real calendar date, `HH:MM` times, the end after the start), `listEvents` (the events of the week that starts on the given Monday), `createEvent`, `updateEvent`, `deleteEvent` |
+| `events` table | `child_id`, `title`, `description`, `start_time`, `end_time`, `created_by`. Older database files get `created_by` when the server starts, so no data is lost. |
+| `AddEventForm` | Title, date (today by default), start, end and description; Turkish messages before anything is sent, for example when the end is before the start (FR-M3-05) |
+| `WeeklySchedule` | The seven days of the week with their events, "← Önceki hafta" and "Sonraki hafta →", and "Düzenle" and "Sil" on the user's own events; deleting asks "Bu etkinlik silinsin mi?" first |
+| `EditEventForm`, `eventForm.js` | The edit form, which shares its checks with the add form |
+
+**Access.** `requireChildAccess` from M2 checks every event route. For `PUT` and `DELETE` the route first finds the event and checks access to its child, so a specialist whose link is removed can no longer change the events they added. On top of that, only the creator may edit or delete an event; anyone else gets `403`, and the screen does not show them the buttons.
+
+**How it fits with the other screens.** The week chosen in the schedule is also the week of M7's statistics and M8's summary, so all three always show the same week. The summary uses the week's events as its `E` records.
+
+**Screens.**
+
+![Add an event](img/ui-add-event.png)
+
+![Weekly schedule of the parent, with "Düzenle" and "Sil" on her own event](img/ui-weekly-schedule.png)
+
+![Deleting an event asks first](img/ui-delete-confirm.png)
+
+**Tests.** 75 API tests cover adding, listing by week, editing and deleting, invalid dates and times, an end before the start, the child, another family, an unlinked specialist, a removed link, someone who is not the creator, and an old database without `created_by`. 35 component tests cover the week view, moving between weeks, the add form and its messages, and editing and deleting with the confirmation. The end-to-end tests in `weekly-schedule.spec.js` follow a parent who adds an event, moves between weeks, edits it and deletes it after confirming, and check that the child and the parent see no buttons on events they did not add.
 
 ### 4.4 M4 – Tasks (Bekir Kaan Çalışkan)
 
