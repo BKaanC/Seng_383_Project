@@ -282,7 +282,7 @@ Every module also has at least one end-to-end test, as required for v1.0:
 
 The end-to-end server always runs with `AI_MODE=mock` and a fresh database and upload folder, so the tests never call the real AI service and give the same result on every run.
 
-**Coverage.** Backend coverage is measured in the *Server* job. The target in NFR-04 was 40% branch coverage at v0.2; at v1.0 the backend has about 97% statement and 90% branch coverage over 259 tests. The client has 127 component tests.
+**Coverage.** Backend coverage is measured in the *Server* job. The target in NFR-04 was 40% branch coverage at v0.2; at v1.0 the backend has about 97% statement and 90% branch coverage over 259 tests. The client has 127 component tests, and there are 19 end-to-end tests.
 
 **What the tests found.** Several bugs were caught by tests before they reached `main`: a document download failed when the upload folder path contained a dot folder, a download link was ignored by some browsers because it was not in the page, and an old walking-skeleton test broke when the events endpoint started requiring a login, which showed that the access check really applied.
 
@@ -308,7 +308,7 @@ The end-to-end server always runs with `AI_MODE=mock` and a fresh database and u
 
 **Progress reviews.** The PMP ([PMP.md](PMP.md)) has a progress review at each milestone with the Jira board and the changes to the plan. The main changes were: M1 moved one sprint later, children were stored in the `users` table instead of a separate table, the merge method changed to "Rebase and merge" so every commit keeps its author, M6 moved partly into Sprint 8, and the final evaluation moved to 21 December, which added Sprint 9.
 
-**In numbers.** Over nine sprints the team closed 57 tasks in Jira and merged 55 pull requests into `main` (Bekir Kaan 21, Irmak 19, Aleyna 15), each approved by a teammate before the merge.
+**In numbers.** By the v1.0 release, over nine sprints, the team had closed 65 tasks in Jira and merged 63 pull requests into `main` (Bekir Kaan 23, Irmak 22, Aleyna 18), each approved by a teammate before the merge.
 
 **Retrospective.** PMP-6 lists what worked well and what we would do differently. In short, issue keys everywhere, sprint goals taken from the course schedule and "Done means merged" kept the board honest. Starting module work at the beginning of the sprint, creating all tasks at planning and estimating tasks are what we would change.
 
@@ -316,14 +316,14 @@ The end-to-end server always runs with `AI_MODE=mock` and a fresh database and u
 
 The assignment allows coding assistants if their use is declared, the generated code goes through the same review and testing as any other code, and each member can explain the code they are responsible for. This section describes how we used them. It is separate from the AI feature of the product (M8), which uses Gemini.
 
-**Tools.** The team used Claude (Anthropic) as a coding and learning assistant. _Bekir and Irmak: add any other tool you used (for example GitHub Copilot or ChatGPT)._
+**Tools.** The team used Claude (Anthropic) as a coding and learning assistant. _Irmak: add any other tool you used (for example GitHub Copilot or ChatGPT)._
 
 **How we used it.**
 
 | Member | Used for |
 |---|---|
 | Aleyna Tanrıverdi | Step-by-step guidance for M1, M2 and M6: explaining concepts (JWT, middleware, multipart upload, foreign keys), suggesting code and tests for each Jira task, reading error messages, resolving merge conflicts, and checking the SRS and SDD against the code |
-| Bekir Kaan Çalışkan | _to be filled in by Bekir_ |
+| Bekir Kaan Çalışkan | Project management and my modules: planning the sprints and Jira tasks against the course schedule, drafting the PMP sections and review texts, writing and testing M4 and M7, setting up CI and the Playwright end-to-end tests, the shared sections of this report and the visual polish before v1.0. Every change went through a pull request, a teammate's review and CI, and I checked each suggestion against the schedule and the code before using it. |
 | Irmak Konak | _to be filled in by Irmak_ |
 
 **Rules we followed.**
@@ -343,4 +343,15 @@ The assignment allows coding assistants if their use is declared, the generated 
 
 ## 8. Conclusion
 
-_To be completed with v1.0._
+Synergy v1.0 does what we set out to build. Parents, specialists and the child work on one shared weekly schedule, one task list and one record of observations; documents are kept in the same place; the weekly statistics show the progress in each development area; and the AI summary explains the week to each reader in their own terms, with its sources and without deciding anything for them. All eight modules are complete, every route about a child goes through the same access check, and each module and each of the three critical flows has an end-to-end test that runs in CI.
+
+The project was delivered in the steps the course asked for: the walking skeleton (v0.0) in Week 6, v0.1 with M1–M4 for the mid-term demo, v0.2 with all eight modules in Week 10 and v1.0 in Week 12. Two decisions shaped the work most. Storing children in the `users` table kept the data model and every access rule simple, and putting the access check in one shared middleware meant that the later modules got correct permissions without writing their own. The hardest part was timing: M1 and M6 slipped by a sprint and v0.2 was finished on the evening of its deadline, which is why PMP-6 asks us to start module work at the beginning of the sprint and to create every task at planning.
+
+**What we would add next.**
+
+- Registration and password reset, so new parents and specialists can join without the seed script.
+- Notifications when a task is assigned or an observation is added, and reminders for upcoming events.
+- Real Gemini answers by default once a key is configured, with a short record of each summary so a family can look back over several weeks.
+- Turkish messages from the server as well (some API errors, such as the login error, are still in English) and an accessibility review of all screens.
+- Deployment to a server with HTTPS, so the application can be used outside a developer's computer.
+

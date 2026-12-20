@@ -325,10 +325,10 @@ The screens follow the example screens in Appendix A of the assignment; the inte
 | Screen | Image | Module |
 |---|---|---|
 | Login | ![Login](img/ui-login.png) | M1 |
-| Parent – weekly dashboard (schedule, tasks, recent observations, statistics, AI summary) | `docs/img/ui-parent-dashboard.png` (to be added) | M3, M4, M5, M7, M8 |
+| Parent – weekly dashboard (schedule, tasks, recent observations, statistics, AI summary) | ![Parent dashboard](img/ui-parent-dashboard.png) | M3, M4, M5, M7, M8 |
 | Parent – linked specialists | ![Linked specialists](img/ui-specialists.png) | M2 |
 | Parent – documents | ![Documents](img/ui-documents.png) | M6 |
-| Specialist – child profile and new observation | `docs/img/ui-specialist-child.png` (to be added) | M2, M5, M8 |
+| Specialist – child profile and new observation | ![Specialist screen](img/ui-specialist-child.png) | M2, M5, M8 |
 | Specialist – assign and track tasks | ![Assign and track tasks](img/ui-assign-task.png) | M4 |
 | Child – my tasks | ![My tasks](img/ui-child-tasks.png) | M4 |
 | Parent and specialist – weekly statistics | ![Weekly statistics](img/ui-weekly-stats.png) | M7 |
