@@ -113,7 +113,29 @@ _To be written in SYN-77._
 
 ### 4.5 M5 – Specialist entries (Irmak Konak)
 
-_To be written by Irmak._
+**What it does.** A linked specialist writes dated observations about the child, each in one of the five development areas. The parent and the linked specialists read them, newest first. A specialist can edit only their own observations, and an edited observation is marked "Düzenlendi" with the edit date, so readers know it changed. The child never sees the observations (FR-M5-01 … FR-M5-06).
+
+**Main parts.**
+
+| Part | Description |
+|---|---|
+| `routes/observations.js` | `GET` and `POST /api/children/:childId/observations`, and `PUT /api/observations/:observationId` |
+| `services/observationService.js` | `validateObservation` (area, real calendar date, text of at most 1000 characters), `listObservations` (newest first), `createObservation`, `updateObservation` (sets `edited_at`) |
+| `observations` table | `child_id`, `specialist_id`, `area`, `observed_on`, `text`, `created_at`, `edited_at`; the database itself also accepts only the five areas |
+| `ObservationList` | The list with the area, date, specialist and the "Düzenlendi (date)" mark; "Düzenle" on the specialist's own observations, and the "Yeni gözlem ekle" form for a linked specialist |
+| `ObservationForm` | One form for adding and editing, with Turkish messages for a missing date or text |
+
+**Access.** The rules are checked in the service, because they are stricter than M2's shared check: the parent and linked specialists may read, only a linked specialist may add, and only the specialist who wrote an observation may edit it, while still linked. The child is refused, so the observations are hidden in the API as well as on the screen (FR-M5-04). Anyone else gets `403`.
+
+**How it fits with the other screens.** The observations of the chosen week are the `O` records of M8's summary, which lists them as sources with a link to this section.
+
+**Screens.**
+
+![Observations for the linked specialist, with the add form](img/ui-observations.png)
+
+![Observations for the parent: read only, with the "Düzenlendi" mark](img/ui-observations-parent.png)
+
+**Tests.** 34 API tests cover adding, the order of the list, editing and the edit date, invalid areas, dates and text, text longer than 1000 characters, the child, another family, an unlinked specialist, a removed link and a specialist editing another specialist's observation. 16 component tests cover what each role sees, the add and edit forms and their messages, and the error states. The end-to-end tests in `observations.spec.js` follow a linked specialist who adds and edits an observation that the parent then sees as edited, check that the child and an unlinked specialist get no observations, also through the API, and that an observation without text is not saved.
 
 ### 4.6 M6 – Documents (Aleyna Tanrıverdi)
 
