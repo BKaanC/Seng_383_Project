@@ -1,7 +1,7 @@
 const express = require('express');
 const { requireAuth } = require('../auth');
 const { requireChildAccess } = require('../middleware/childAccess');
-const { weeklySummary } = require('../services/summaryService');
+const { weeklySummary, rateSummary } = require('../services/summaryService');
 const { ValidationError } = require('../services/taskService');
 const { AiUnavailableError } = require('../ai');
 
@@ -13,6 +13,13 @@ router.use(requireAuth);
 router.post('/', requireChildAccess(), async (req, res) => {
   const { week } = req.body || {};
   res.json(await weeklySummary(req.user, req.childId, week));
+});
+
+// FR-M8-09: POST /api/children/:childId/summary/feedback with { week, rating },
+// where rating is "useful" or "wrong". Same access as the summary itself.
+router.post('/feedback', requireChildAccess(), (req, res) => {
+  const { week, rating } = req.body || {};
+  res.json(rateSummary(req.user, req.childId, week, rating));
 });
 
 router.use((err, req, res, next) => {
