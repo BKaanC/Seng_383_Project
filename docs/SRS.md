@@ -117,6 +117,7 @@ A child's development is followed by many people at once (parents, teachers, psy
 | FR-M8-06 | The system shall provide a mock mode that returns a fixed summary without calling the AI service, used in tests and CI. | Must |
 | FR-M8-07 | The system shall show a clear message when the AI service is unavailable, and the rest of the application shall keep working. | Must |
 | FR-M8-08 | The system shall not send the names of the child, the parent or the specialists to the AI service. | Must |
+| FR-M8-09 | The system shall let the parent and linked specialists mark a summary as useful or wrong, and save the answer with the week and the user's role; a new answer for the same week replaces the old one. | Should |
 
 ---
 
@@ -200,3 +201,4 @@ flowchart LR
 | 2026-12-06 | Final review of M3, M5, M8: removed the duplicate FR-M8-02 (it conflicted with FR-M8-01, where the summary is made on request); moved FR-M3-07 (Vite proxy) to the SDD as a design detail; added FR-M5-06 and FR-M8-08 | Irmak Konak |
 | 2026-12-13 | FR-M3-06 (edit or delete own event) is implemented: only the user who added an event can change or delete it, while they still have access to the child | Irmak Konak |
 | 2026-12-20 | Final review of M1, M2 and M6 against the code: FR-M1-04 also names the health check; added FR-M2-09 (choosing the child) | Aleyna Tanrıverdi |
+| 2026-12-26 | Added FR-M8-09: the parent and linked specialists mark the AI summary as useful or wrong, as the assignment asks for M8 | Irmak Konak |
