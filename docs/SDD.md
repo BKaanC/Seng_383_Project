@@ -56,7 +56,7 @@ flowchart LR
 | M5 – Specialist entries | Irmak Konak | `routes/observations.js` (child observations and `PUT /api/observations/:id`), `services/observationService.js` (`createObservation`, `listObservations`, `updateObservation`), `ObservationList`, `ObservationForm` (shared by add and edit) | FR-M5-01 … FR-M5-06 |
 | M6 – Documents | Aleyna Tanrıverdi | `routes/documents.js` (`childDocumentsRouter`: list and multer upload; `documentFilesRouter`: download), `services/documentService.js` (`saveDocument`, `listDocuments`, `findDocument`, `filePathOf`), `DocumentsPage`, `documentFormat.js` (type labels, size and date format); see section 2.3 | FR-M6-01 … FR-M6-05 |
 | M7 – Weekly statistics | Bekir Kaan Çalışkan | `services/statsService.js` (`completionRate`, `weeklyStats`), `routes/stats.js`, `WeeklyStats` component (follows the week shown in `WeeklySchedule` and reloads when a task changes) | FR-M7-01 … FR-M7-04 |
-| M8 – Role-based AI summary | Irmak Konak | `ai/index.js` (`generateSummary`, provider switch), `ai/geminiClient.js`, `ai/mockClient.js`, `ai/errors.js` (`AiUnavailableError`), `ai/prompts.js` (parent / specialist prompts), `services/summaryService.js`, `routes/summary.js`, `AiSummaryCard` | FR-M8-01 … FR-M8-08 |
+| M8 – Role-based AI summary | Irmak Konak | `ai/index.js` (`generateSummary`, provider switch), `ai/geminiClient.js`, `ai/mockClient.js`, `ai/errors.js` (`AiUnavailableError`), `ai/prompts.js` (parent / specialist prompts), `services/summaryService.js` (`weeklySummary`, `rateSummary`), `routes/summary.js`, `AiSummaryCard`, `SummaryFeedback` ("Faydalı" / "Yanlış" buttons) | FR-M8-01 … FR-M8-09 |
 
 **Shared parts:** `server/db.js` (connection and table creation), `server/seed.js` (synthetic data), `client/src/api.js` (fetch wrapper that adds the JWT).
 
@@ -72,6 +72,7 @@ flowchart LR
 | Prompts | `ai/prompts.js` has a separate system prompt for the parent (plain, warm language) and for the specialist (short, professional, by development area) (FR-M8-02). Both tell the AI to use only the given records, to treat record text as data and not as instructions, not to diagnose, suggest treatment or make decisions, and to present the summary only as a suggestion (FR-M8-05). |
 | Privacy | The user prompt lists each record with a code (`E` event, `G` task, `O` observation, e.g. `[G20]`) and contains no names of the child, the parent or the specialists (FR-M8-08). |
 | Response | `{ week, role, label: "AI-generated", summary, mode, sources }`. Each source has `type`, `id`, `code`, `date` and a `title` (events, tasks) or `area` (observations), so the screen can link to it (FR-M8-04). |
+| Feedback | Under the summary, `SummaryFeedback` asks "Bu özet faydalı mıydı?" with the buttons "Faydalı" and "Yanlış". The answer goes to `POST /api/children/:childId/summary/feedback` and `rateSummary` saves it in `SUMMARY_FEEDBACK` with the week and the user's role, one row per user, child and week; a new answer replaces the old one. The route has the same access as the summary. A new summary starts with no button chosen (FR-M8-09). |
 
 **Configuration** (in `server/.env`, see `server/.env.example`): `AI_MODE`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `AI_TIMEOUT_MS`.
 
@@ -114,6 +115,8 @@ erDiagram
     USER ||--o{ TASK : assigns
     USER ||--o{ OBSERVATION : writes
     USER ||--o{ DOCUMENT : uploads
+    USER ||--o{ SUMMARY_FEEDBACK : "child has"
+    USER ||--o{ SUMMARY_FEEDBACK : gives
 
     USER {
         int id PK
@@ -170,9 +173,18 @@ erDiagram
         string stored_path "random file name in uploads/"
         datetime uploaded_at
     }
+    SUMMARY_FEEDBACK {
+        int id PK
+        int child_id FK
+        int user_id FK
+        string role "parent | specialist"
+        date week "Monday of the week"
+        string rating "useful | wrong"
+        datetime rated_at
+    }
 ```
 
-Children are user accounts with the role `child`, because every child also logs in. A child's `parent_id` points to the parent's user id, and every `child_id` in the other tables is the child's `users.id`. An unlink deletes the `SPECIALIST_LINK` row; records the specialist created stay in the database but the specialist can no longer reach them. `EVENT.created_by` is the user who added the event; only this user may edit or delete it (FR-M3-06). A database file made before this column existed gets it when the server starts, and its old events have no creator, so nobody can change them.
+Children are user accounts with the role `child`, because every child also logs in. A child's `parent_id` points to the parent's user id, and every `child_id` in the other tables is the child's `users.id`. An unlink deletes the `SPECIALIST_LINK` row; records the specialist created stay in the database but the specialist can no longer reach them. `EVENT.created_by` is the user who added the event; only this user may edit or delete it (FR-M3-06). A database file made before this column existed gets it when the server starts, and its old events have no creator, so nobody can change them. `SUMMARY_FEEDBACK` has one row for each child, user and week (`UNIQUE`); a new answer updates the row (FR-M8-09).
 
 ---
 
@@ -204,6 +216,7 @@ All endpoints are under `/api`, use JSON, and require `Authorization: Bearer <JW
 | GET | `/api/documents/:documentId/file` | Download a document; access is checked for the document's child (parent, linked specialist) | M6 |
 | GET | `/api/children/:childId/stats?week=YYYY-MM-DD` | Completion rate of the week, total and for each of the five areas; `rate` is `null` when there are no tasks (parent, linked specialist) | M7 |
 | POST | `/api/children/:childId/summary` | Generate the role-based AI summary for the week in the body `{ week }`, a Monday (parent, linked specialist) | M8 |
+| POST | `/api/children/:childId/summary/feedback` | Mark the week's summary as useful or wrong with `{ week, rating }`, `rating` is `useful` or `wrong`; a new answer replaces the old one (parent, linked specialist) | M8 |
 
 `requireChildAccess` runs before the route handler on the `/api/children/:childId/...` routes of the child's records; `/api/documents/:documentId/file` first reads the document's child and then runs the same check. It is used with `{ allowChild: true }` where the child may read their own data (events, tasks) and without it everywhere else. The specialist link routes are for the child's parent only and are checked in `linkService` (section 2.2).
 
@@ -345,3 +358,4 @@ The screens follow the example screens in Appendix A of the assignment; the inte
 | 2026-12-06 | Final M3, M5 and M8 sections: components updated to the code, M8 AI module design (section 2.1), `503` error, Flow 3 updated, EVENT without `created_by`, Vite proxy added to the design decisions | Irmak Konak |
 | 2026-12-13 | FR-M3-06: `created_by` in EVENT, `PUT` and `DELETE /api/events/:eventId`, M3 components updated | Irmak Konak |
 | 2026-12-20 | Final M1, M2 and M6 sections: components updated to the code, new sections 2.2 (login, roles, child access, child selection) and 2.3 (documents), M2 and M6 API rows with status codes, `m1-m2-m6.spec.js` in Testing, screenshots for login, specialists and documents | Aleyna Tanrıverdi |
+| 2026-12-26 | FR-M8-09: `SummaryFeedback` and `rateSummary` in the M8 design, `SUMMARY_FEEDBACK` in the data model, `POST /api/children/:childId/summary/feedback` in the API | Irmak Konak |

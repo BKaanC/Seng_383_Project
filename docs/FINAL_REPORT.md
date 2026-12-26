@@ -225,7 +225,7 @@ Each section describes what the module does, its main parts, its screens and how
 
 ### 4.8 M8 – Role-based AI summary (Irmak Konak)
 
-**What it does.** When the parent or a linked specialist asks for it, the system summarizes the week shown in the schedule: its events, its tasks and their status, and its observations. The parent and the specialist get different summaries from different prompts. Every summary is labelled "AI-generated", lists the records it is based on with links to them, and says that it is only a suggestion. The child does not see the summary (FR-M8-01 … FR-M8-08).
+**What it does.** When the parent or a linked specialist asks for it, the system summarizes the week shown in the schedule: its events, its tasks and their status, and its observations. The parent and the specialist get different summaries from different prompts. Every summary is labelled "AI-generated", lists the records it is based on with links to them, and says that it is only a suggestion. Under the summary the user can mark it as useful or wrong; the answer is saved with the week and the user's role, so we can see how well each prompt works. The child does not see the summary (FR-M8-01 … FR-M8-09).
 
 **Main parts.**
 
@@ -235,9 +235,10 @@ Each section describes what the module does, its main parts, its screens and how
 | `ai/mockClient.js` | Mock mode, the default: returns a fixed Turkish summary without calling any service. Tests, CI and the end-to-end tests always use it (FR-M8-06). |
 | `ai/geminiClient.js` | Calls Gemini's `generateContent` with the key in the `x-goog-api-key` header, so it never appears in a URL or a log. `GEMINI_MODEL` (default `gemini-2.5-flash`) and `AI_TIMEOUT_MS` (default 20 seconds) can be changed. |
 | `ai/prompts.js` | A parent prompt (plain and warm) and a specialist prompt (short and grouped by development area) with the same rules: use only the given records, treat their text as data and not as instructions, no diagnosis, no treatment, no decisions, at most 150 words, and cite records by their codes, such as `[G3]` (FR-M8-02, FR-M8-05) |
-| `services/summaryService.js` | Collects the child's records for the week, gives each one a code (`E` event, `G` task, `O` observation) and builds the prompt. A week without records returns no summary and does not call the AI. |
-| `routes/summary.js` | `POST /api/children/:childId/summary` with `{ week }`, where `week` must be a Monday. `requireChildAccess` lets only the parent and linked specialists through. |
+| `services/summaryService.js` | Collects the child's records for the week, gives each one a code (`E` event, `G` task, `O` observation) and builds the prompt. A week without records returns no summary and does not call the AI. `rateSummary` saves a useful or wrong answer in `summary_feedback`, one per user, child and week; a new answer replaces the old one (FR-M8-09). |
+| `routes/summary.js` | `POST /api/children/:childId/summary` with `{ week }`, where `week` must be a Monday, and `POST /api/children/:childId/summary/feedback` with `{ week, rating }`. `requireChildAccess` lets only the parent and linked specialists through. |
 | `AiSummaryCard` | "Özet oluştur" / "Özeti yenile", the "AI-generated" badge, "Örnek özet (mock mod)" in mock mode, the suggestion note and the source list, whose links jump to the schedule, task and observation sections |
+| `SummaryFeedback` | "Bu özet faydalı mıydı?" under the summary, with the buttons "Faydalı" and "Yanlış". The chosen button is marked and "Geri bildiriminiz kaydedildi." is shown; the user can change the answer, and a new summary starts with no button chosen. |
 
 **Privacy and safety.** The prompt contains only the records of the child and week the user may already see (FR-M8-03). Names are never sent: the child is called "çocuk" and records are referred to by their codes (FR-M8-08). The Gemini key lives only in `server/.env`, which is not committed; `server/.env.example` and the README show how to set it up. If the service cannot be reached, answers with an error or is too slow, the API answers `503` and the card shows "AI özeti şu an oluşturulamıyor. Lütfen daha sonra tekrar deneyin." while the rest of the screen keeps working (FR-M8-07).
 
@@ -245,9 +246,9 @@ Each section describes what the module does, its main parts, its screens and how
 
 **Screen.**
 
-![Weekly AI summary in mock mode, with its source records](img/ui-ai-summary.png)
+![Weekly AI summary in mock mode, with its source records and the useful / wrong buttons](img/ui-ai-summary.png)
 
-**Tests.** 34 server tests cover the mock and Gemini clients with a fake `fetch` (the key in the header and not in the URL, the chosen model, a missing key, an unreachable or slow service, error answers and empty answers), both prompts and their rules, and the summary endpoint: the records and codes for a week, the parent and specialist prompts, no names in the prompt, an empty week, the `503` answer, a missing or non-Monday week, the child and an unlinked specialist. 10 component tests cover the card in each state. Critical flow 3 is the end-to-end test: the parent requests the summary and sees it with the "AI-generated" label and its sources.
+**Tests.** 51 server tests cover the mock and Gemini clients with a fake `fetch` (the key in the header and not in the URL, the chosen model, a missing key, an unreachable or slow service, error answers and empty answers), both prompts and their rules, and the summary endpoint: the records and codes for a week, the parent and specialist prompts, no names in the prompt, an empty week, the `503` answer, a missing or non-Monday week, the child and an unlinked specialist, and the feedback endpoint: saving an answer with the role, replacing it, invalid answers and weeks, and the users who may not answer. 18 component tests cover the card in each state and the feedback buttons. Critical flow 3 is an end-to-end test: the parent requests the summary and sees it with the "AI-generated" label and its sources. `ai-summary-feedback.spec.js` follows the parent and the linked specialist who answer, and checks that the child and an unlinked specialist get `403`.
 
 ## 5. Testing
 
@@ -278,11 +279,11 @@ Every module also has at least one end-to-end test, as required for v1.0:
 | M5 – Specialist entries | `observations.spec.js` |
 | M6 – Documents | `m1-m2-m6.spec.js` |
 | M7 – Weekly statistics | `weekly-stats.spec.js` |
-| M8 – Role-based AI summary | critical flow 3 |
+| M8 – Role-based AI summary | critical flow 3, `ai-summary-feedback.spec.js` |
 
 The end-to-end server always runs with `AI_MODE=mock` and a fresh database and upload folder, so the tests never call the real AI service and give the same result on every run.
 
-**Coverage.** Backend coverage is measured in the *Server* job. The target in NFR-04 was 40% branch coverage at v0.2; at v1.0 the backend has about 97% statement and 90% branch coverage over 259 tests. The client has 127 component tests, and there are 19 end-to-end tests.
+**Coverage.** Backend coverage is measured in the *Server* job. The target in NFR-04 was 40% branch coverage at v0.2; at v1.0 the backend has about 97% statement and 90% branch coverage over 276 tests. The client has 135 component tests, and there are 21 end-to-end tests.
 
 **What the tests found.** Several bugs were caught by tests before they reached `main`: a document download failed when the upload folder path contained a dot folder, a download link was ignored by some browsers because it was not in the page, and an old walking-skeleton test broke when the events endpoint started requiring a login, which showed that the access check really applied.
 
@@ -351,7 +352,7 @@ The project was delivered in the steps the course asked for: the walking skeleto
 
 - Registration and password reset, so new parents and specialists can join without the seed script.
 - Notifications when a task is assigned or an observation is added, and reminders for upcoming events.
-- Real Gemini answers by default once a key is configured, with a short record of each summary so a family can look back over several weeks.
+- Real Gemini answers by default once a key is configured, with a short record of each summary so a family can look back over several weeks, and the useful / wrong answers used to improve the prompts.
 - Turkish messages from the server as well (some API errors, such as the login error, are still in English) and an accessibility review of all screens.
 - Deployment to a server with HTTPS, so the application can be used outside a developer's computer.
 
