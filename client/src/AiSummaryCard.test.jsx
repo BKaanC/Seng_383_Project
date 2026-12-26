@@ -130,6 +130,36 @@ describe('AiSummaryCard', () => {
     expect(screen.getByRole('button', { name: 'Özet oluştur' }).disabled).toBe(false)
   })
 
+  it('asks under the summary whether it was useful, and starts again for a new summary (FR-M8-09)', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(summary))
+
+    render(<AiSummaryCard childId={1} week="2026-11-30" />)
+    clickCreate()
+
+    const card = await screen.findByRole('article')
+    const feedback = within(card).getByRole('group', { name: 'Bu özet faydalı mıydı?' })
+    fireEvent.click(within(feedback).getByRole('button', { name: 'Faydalı' }))
+    expect(await within(feedback).findByRole('status')).toBeTruthy()
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/children/1/summary/feedback')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Özeti yenile' }))
+    const newCard = await screen.findByRole('article')
+    expect(within(newCard).getByRole('button', { name: 'Faydalı' }).getAttribute('aria-pressed')).toBe('false')
+    expect(within(newCard).queryByRole('status')).toBeNull()
+  })
+
+  it('does not ask for feedback when the week has no records', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse({ ...summary, summary: null, mode: null, sources: [] })
+    )
+
+    render(<AiSummaryCard childId={1} week="2026-11-30" />)
+    clickCreate()
+
+    await screen.findByText('Bu hafta özetlenecek kayıt yok.')
+    expect(screen.queryByRole('group', { name: 'Bu özet faydalı mıydı?' })).toBeNull()
+  })
+
   it('does not show the summary of another week after the week changes', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse(summary))
 

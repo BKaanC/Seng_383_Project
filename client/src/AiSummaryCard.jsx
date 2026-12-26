@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { authFetch } from './api'
 import { AREA_LABELS } from './taskAreas'
+import SummaryFeedback from './SummaryFeedback'
 import './AiSummaryCard.css'
 
 // Where each kind of source record is shown on the same screen.
@@ -43,6 +44,7 @@ async function requestSummary(childId, week) {
 // FR-M8-01: the parent or a linked specialist asks for a summary of the selected week.
 // FR-M8-04: the summary is labelled "AI-generated" and lists its source records.
 // FR-M8-07: if the AI service fails, only this card shows a message.
+// FR-M8-09: under the summary the user can mark it as useful or wrong.
 function AiSummaryCard({ childId, week }) {
   // The result is kept with its week, so another week never shows an old summary.
   const [result, setResult] = useState(null)
@@ -100,6 +102,7 @@ function AiSummaryCard({ childId, week }) {
               )
             })}
           </ul>
+          <SummaryFeedback childId={childId} week={week} />
         </article>
       )}
     </section>
