@@ -68,4 +68,23 @@ async function weeklySummary(user, childId, week) {
   return { ...base, summary: text, mode };
 }
 
-module.exports = { weeklySummary, weekRecords, LABEL };
+const RATINGS = ['useful', 'wrong'];
+
+// FR-M8-09: the user marks the week's summary as useful or wrong. The route has
+// already checked that the user is the parent or a linked specialist. A second
+// answer for the same week replaces the first.
+function rateSummary(user, childId, week, rating) {
+  validateWeek(week);
+  if (!RATINGS.includes(rating)) {
+    throw new ValidationError(`rating must be one of: ${RATINGS.join(', ')}`);
+  }
+  db.prepare(
+    `INSERT INTO summary_feedback (child_id, user_id, role, week, rating)
+     VALUES (?, ?, ?, ?, ?)
+     ON CONFLICT (child_id, user_id, week)
+     DO UPDATE SET rating = excluded.rating, rated_at = datetime('now')`
+  ).run(childId, user.id, user.role, week, rating);
+  return { week, rating };
+}
+
+module.exports = { weeklySummary, weekRecords, rateSummary, LABEL, RATINGS };

@@ -93,4 +93,19 @@ db.exec(`
   )
 `);
 
+// M8: whether the parent or a specialist found a week's AI summary useful or wrong
+// (FR-M8-09). One answer per user, child and week; answering again replaces it.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS summary_feedback (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    child_id INTEGER NOT NULL REFERENCES users(id),
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    role TEXT NOT NULL CHECK (role IN ('parent', 'specialist')),
+    week TEXT NOT NULL,
+    rating TEXT NOT NULL CHECK (rating IN ('useful', 'wrong')),
+    rated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (child_id, user_id, week)
+  )
+`);
+
 module.exports = db;
