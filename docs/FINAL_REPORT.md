@@ -5,7 +5,7 @@
 **Release:** v1.0  
 **Repository:** https://github.com/BKaanC/Seng_383_Project  
 **Jira:** https://team-synergy.atlassian.net (project SYN)  
-**Demo video:** _link added before the upload to WebOnline_
+**Demo video:** https://youtu.be/wPIpuUd58sQ
 
 ---
 
