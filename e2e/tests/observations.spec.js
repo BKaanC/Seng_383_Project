@@ -72,14 +72,16 @@ test('a linked specialist adds and edits an observation and the parent sees it a
   await form.getByRole('textbox', { name: 'Gözlem', exact: true }).fill(text);
   await form.getByRole('button', { name: 'Gözlemi kaydet' }).click();
 
-  // It is first in the list, newest first (FR-M5-03).
-  const first = observations(page).getByRole('listitem').first();
-  await expect(first).toContainText(text);
-  await expect(first).toContainText(`Motor · ${shown} · Zeynep`);
-  await expect(first.getByText(/Düzenlendi/)).toHaveCount(0);
+  // It is in the list with its area, date and author (FR-M5-03). The list is sorted by
+  // the observation date, so it is found by its text: on a Monday or Tuesday the seed's
+  // Wednesday observation comes before it.
+  const added = observations(page).getByRole('listitem').filter({ hasText: text });
+  await expect(added).toHaveCount(1);
+  await expect(added).toContainText(`Motor · ${shown} · Zeynep`);
+  await expect(added.getByText(/Düzenlendi/)).toHaveCount(0);
 
   // The specialist edits their own observation and it is marked as edited (FR-M5-02).
-  await first.getByRole('button', { name: 'Düzenle' }).click();
+  await added.getByRole('button', { name: 'Düzenle' }).click();
   const editForm = observations(page).getByRole('form', { name: 'Gözlemi düzenle' });
   await editForm.getByRole('textbox', { name: 'Gözlem', exact: true }).fill(newText);
   await editForm.getByRole('button', { name: 'Değişiklikleri kaydet' }).click();
