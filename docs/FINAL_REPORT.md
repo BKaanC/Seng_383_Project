@@ -27,11 +27,11 @@ Only synthetic data from the seed script is used. The application runs locally b
 
 | Member | Role | Modules |
 |---|---|---|
-| Bekir Kaan Çalışkan | Project manager; test infrastructure and CI | M4 – Tasks, M7 – Weekly statistics |
-| Aleyna Tanrıverdi | Developer | M1 – Login and roles, M2 – Linking specialists, M6 – Documents |
-| Irmak Konak | Developer | M3 – Weekly schedule, M5 – Specialist entries, M8 – Role-based AI summary |
+| Bekir Kaan Çalışkan | Project manager; developer, test infrastructure and CI | M4 – Tasks, M7 – Weekly statistics |
+| Aleyna Tanrıverdi | Project manager; developer | M1 – Login and roles, M2 – Linking specialists, M6 – Documents |
+| Irmak Konak | Project manager; developer | M3 – Weekly schedule, M5 – Specialist entries, M8 – Role-based AI summary |
 
-Each member wrote the code, tests and documentation of their own modules and reviewed the others' pull requests. The project manager also planned the sprints, kept the board and the PMP up to date, and owned the CI pipeline and the end-to-end test setup.
+Each member wrote the code, tests and documentation of their own modules and reviewed the others' pull requests. The team shared the project manager role and took decisions together. Bekir Kaan also planned the sprints, kept the board and the PMP up to date, and owned the CI pipeline and the end-to-end test setup.
 
 ## 3. System Overview
 
