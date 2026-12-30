@@ -90,6 +90,7 @@ const insertObservation = db.prepare(
 const reseed = db.transaction((users, events, tasks, links, observations) => {
   // Rows that point to users (documents, events.created_by, ...) are deleted
   // before the users, otherwise SQLite stops with FOREIGN KEY constraint failed.
+  db.exec('DELETE FROM summary_feedback');
   db.exec('DELETE FROM documents');
   db.exec('DELETE FROM observations');
   db.exec('DELETE FROM specialist_links');
@@ -97,7 +98,7 @@ const reseed = db.transaction((users, events, tasks, links, observations) => {
   db.exec('DELETE FROM events');
   db.exec('DELETE FROM users');
   db.exec(
-    "DELETE FROM sqlite_sequence WHERE name IN ('users', 'events', 'tasks', 'specialist_links', 'observations', 'documents')"
+    "DELETE FROM sqlite_sequence WHERE name IN ('users', 'events', 'tasks', 'specialist_links', 'observations', 'documents', 'summary_feedback')"
   );
   for (const u of users) {
     insertUser.run({
