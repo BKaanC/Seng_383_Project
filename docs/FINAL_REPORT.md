@@ -44,7 +44,7 @@ Each member wrote the code, tests and documentation of their own modules and rev
 | AI service | Google Gemini, behind one AI module with a mock mode that is the default |
 | Tests and CI | Jest + Supertest, Vitest + Testing Library, Playwright, GitHub Actions |
 
-The client calls the API with the user's token. Every route under `/api/children/:childId/...` goes through the shared `requireChildAccess` check from M2, so the parent, linked specialists and (where allowed) the child reach a child's data, and everyone else gets `403`. The AI module is the only place that talks to Gemini; tests and CI always use the mock client. The architecture, data model, API and critical flows are described in detail in the [SDD](SDD.md).
+The client calls the API with the user's token. Access is checked on the server for every request about a child. Most routes under `/api/children/:childId/...` use the shared `requireChildAccess` check from M2, while M5 and the link routes check their own, stricter rules, so the parent, linked specialists and (where allowed) the child reach a child's data, and everyone else gets `403`. The AI module is the only place that talks to Gemini; tests and CI always use the mock client. The architecture, data model, API and critical flows are described in detail in the [SDD](SDD.md).
 
 ## 4. Modules
 
@@ -84,12 +84,12 @@ Each section describes what the module does, its main parts, its screens and how
 | `specialist_links` table | `child_id`, `specialist_id`, `specialist_type` (five types), `linked_at`; `UNIQUE (child_id, specialist_id)` so a specialist cannot be linked twice (FR-M2-07) |
 | `services/linkService.js` | `linkSpecialist`, `listSpecialists`, `unlinkSpecialist`, `listChildren`; `assertParentOfChild` lets only the child's own parent manage the links (FR-M2-08). An email that is not a registered specialist gives `404` (FR-M2-02) |
 | `routes/links.js` | `GET /api/children`, and `GET`, `POST`, `DELETE /api/children/:childId/specialists` |
-| `middleware/childAccess.js` | `requireChildAccess`, the shared access check used by the routes of every module |
+| `middleware/childAccess.js` | `requireChildAccess`, the shared access check used by the routes of most modules |
 | `SpecialistsPage` | The parent's list, the link form and unlink with a confirmation step |
 | `MyChildrenPage` | The specialist's list of linked children |
 | `RoleScreen` | The parent or specialist chooses the child from `GET /api/children`; all child screens reload for the chosen child (FR-M2-09) |
 
-**Access check.** `requireChildAccess` runs after `requireAuth` and reads the rules from the database on every request: a parent reaches their own child, a specialist a child with a current link, and a child only themself where the route allows it. It answers `400` for an invalid id, `404` for an unknown child and `403` for no access. Because the link is not stored in the token, an unlink takes effect on the next request (FR-M2-05). The other modules did not write their own checks: they put this middleware in front of their routes, and the document download route uses it too after reading the document's child.
+**Access check.** `requireChildAccess` runs after `requireAuth` and reads the rules from the database on every request: a parent reaches their own child, a specialist a child with a current link, and a child only themself where the route allows it. It answers `400` for an invalid id, `404` for an unknown child and `403` for no access. Because the link is not stored in the token, an unlink takes effect on the next request (FR-M2-05). Most modules did not write their own checks: events, tasks, documents, statistics and the AI summary put this middleware in front of their routes, and the document download route uses it too after reading the document's child. M5 checks its stricter rules in its service, and the link routes are for the parent only and are checked in `linkService`.
 
 **Screen.**
 
@@ -344,7 +344,7 @@ The assignment allows coding assistants if their use is declared, the generated 
 
 ## 8. Conclusion
 
-Synergy v1.0 does what we set out to build. Parents, specialists and the child work on one shared weekly schedule, one task list and one record of observations; documents are kept in the same place; the weekly statistics show the progress in each development area; and the AI summary explains the week to each reader in their own terms, with its sources and without deciding anything for them. All eight modules are complete, every route about a child goes through the same access check, and each module and each of the three critical flows has an end-to-end test that runs in CI.
+Synergy v1.0 does what we set out to build. Parents, specialists and the child work on one shared weekly schedule, one task list and one record of observations; documents are kept in the same place; the weekly statistics show the progress in each development area; and the AI summary explains the week to each reader in their own terms, with its sources and without deciding anything for them. All eight modules are complete, every route about a child checks access on the server, and each module and each of the three critical flows has an end-to-end test that runs in CI.
 
 The project was delivered in the steps the course asked for: the walking skeleton (v0.0) in Week 6, v0.1 with M1–M4 for the mid-term demo, v0.2 with all eight modules in Week 10 and v1.0 in Week 12. Two decisions shaped the work most. Storing children in the `users` table kept the data model and every access rule simple, and putting the access check in one shared middleware meant that the later modules got correct permissions without writing their own. The hardest part was timing: M1 and M6 slipped by a sprint and v0.2 was finished on the evening of its deadline, which is why PMP-6 asks us to start module work at the beginning of the sprint and to create every task at planning.
 
