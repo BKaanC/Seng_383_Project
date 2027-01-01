@@ -2,7 +2,7 @@
 
 **Course:** SENG 383 Software Project III, Section 2, Çankaya University, Fall 2026  
 **Team:** Synergy – Bekir Kaan Çalışkan, Aleyna Tanrıverdi, Irmak Konak  
-**Release:** v1.0  
+**Release:** v1.1  
 **Repository:** https://github.com/BKaanC/Seng_383_Project  
 **Jira:** https://team-synergy.atlassian.net (project SYN)  
 **Demo video:** https://youtu.be/wPIpuUd58sQ
@@ -305,7 +305,7 @@ The end-to-end server always runs with `AI_MODE=mock` and a fresh database and u
 | Sprint 8 | Week 11 | M6 documents screen, event edit and delete, PMP-6 |
 | Sprint 9 | Week 12 | Release v1.0, an E2E test for each module, final report, peer review |
 
-**Releases.** v0.0 (walking skeleton) in Week 6, v0.1 (M1–M4) for the mid-term demo on 23 November, v0.2 (M1–M8) on 6 December and v1.0 at the end of Week 12.
+**Releases.** v0.0 (walking skeleton) in Week 6, v0.1 (M1–M4) for the mid-term demo on 23 November, v0.2 (M1–M8) on 6 December, v1.0 at the end of Week 12 and v1.1 after the final evaluation, which adds the useful / wrong feedback on the AI summary (M8) and fixes the demo seed and one end-to-end test.
 
 **Progress reviews.** The PMP ([PMP.md](PMP.md)) has a progress review at each milestone with the Jira board and the changes to the plan. The main changes were: M1 moved one sprint later, children were stored in the `users` table instead of a separate table, the merge method changed to "Rebase and merge" so every commit keeps its author, M6 moved partly into Sprint 8, and the final evaluation moved to 21 December, which added Sprint 9.
 
@@ -344,9 +344,9 @@ The assignment allows coding assistants if their use is declared, the generated 
 
 ## 8. Conclusion
 
-Synergy v1.0 does what we set out to build. Parents, specialists and the child work on one shared weekly schedule, one task list and one record of observations; documents are kept in the same place; the weekly statistics show the progress in each development area; and the AI summary explains the week to each reader in their own terms, with its sources and without deciding anything for them. All eight modules are complete, every route about a child checks access on the server, and each module and each of the three critical flows has an end-to-end test that runs in CI.
+Synergy v1.1 does what we set out to build. Parents, specialists and the child work on one shared weekly schedule, one task list and one record of observations; documents are kept in the same place; the weekly statistics show the progress in each development area; and the AI summary explains the week to each reader in their own terms, with its sources and without deciding anything for them. All eight modules are complete, every route about a child checks access on the server, and each module and each of the three critical flows has an end-to-end test that runs in CI.
 
-The project was delivered in the steps the course asked for: the walking skeleton (v0.0) in Week 6, v0.1 with M1–M4 for the mid-term demo, v0.2 with all eight modules in Week 10 and v1.0 in Week 12. Two decisions shaped the work most. Storing children in the `users` table kept the data model and every access rule simple, and putting the access check in one shared middleware meant that the later modules got correct permissions without writing their own. The hardest part was timing: M1 and M6 slipped by a sprint and v0.2 was finished on the evening of its deadline, which is why PMP-6 asks us to start module work at the beginning of the sprint and to create every task at planning.
+The project was delivered in the steps the course asked for: the walking skeleton (v0.0) in Week 6, v0.1 with M1–M4 for the mid-term demo, v0.2 with all eight modules in Week 10, v1.0 in Week 12 and v1.1 with the AI summary feedback after the final evaluation. Two decisions shaped the work most. Storing children in the `users` table kept the data model and every access rule simple, and putting the access check in one shared middleware meant that most of the later modules got correct permissions without writing their own. The hardest part was timing: M1 and M6 slipped by a sprint and v0.2 was finished on the evening of its deadline, which is why PMP-6 asks us to start module work at the beginning of the sprint and to create every task at planning.
 
 **What we would add next.**
 
